@@ -1,0 +1,290 @@
+import { useParams, Link } from 'react-router-dom';
+import { motion } from 'framer-motion';
+import { ArrowLeft, User, TrendingUp, Trophy, Swords } from 'lucide-react';
+import { format } from 'date-fns';
+import { ptBR } from 'date-fns/locale';
+import { usePlayers } from '@/hooks/usePlayers';
+import { useMatches } from '@/hooks/useMatches';
+import { useCompetition } from '@/contexts/CompetitionContext';
+import { getMatchResult, formatDelta } from '@/lib/elo';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import { Skeleton } from '@/components/ui/skeleton';
+import { cn } from '@/lib/utils';
+import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
+
+export default function PlayerDetail() {
+  const { id } = useParams<{ id: string }>();
+  const { currentCompetition } = useCompetition();
+  const { players, loading: playersLoading } = usePlayers();
+  const { getPlayerMatches, getPlayerStats, getPlayerRatingHistory, loading: matchesLoading } = useMatches();
+
+  const player = players.find(p => p.id === id);
+  const matches = id ? getPlayerMatches(id) : [];
+  const stats = id ? getPlayerStats(id) : { wins: 0, losses: 0, draws: 0, games: 0 };
+  const ratingHistory = id ? getPlayerRatingHistory(id) : [];
+
+  const loading = playersLoading || matchesLoading;
+
+  if (loading) {
+    return (
+      <div className="space-y-6">
+        <Skeleton className="h-8 w-32" />
+        <Skeleton className="h-40 w-full" />
+        <Skeleton className="h-64 w-full" />
+      </div>
+    );
+  }
+
+  if (!player) {
+    return (
+      <div className="flex flex-col items-center justify-center min-h-[60vh] text-center">
+        <User className="h-16 w-16 text-muted-foreground mb-4" />
+        <h2 className="text-2xl font-bold mb-2">Jogador não encontrado</h2>
+        <Link to="/players">
+          <Button>Voltar para Jogadores</Button>
+        </Link>
+      </div>
+    );
+  }
+
+  const winRate = stats.games > 0 ? ((stats.wins / stats.games) * 100).toFixed(1) : '0';
+
+  const chartData = ratingHistory.map(h => ({
+    date: format(new Date(h.date), 'dd/MM'),
+    rating: h.rating,
+  }));
+
+  // Add initial rating at start if we have history
+  if (chartData.length > 0 && currentCompetition) {
+    chartData.unshift({
+      date: 'Início',
+      rating: currentCompetition.initial_rating,
+    });
+  }
+
+  return (
+    <div className="space-y-6">
+      {/* Back Button */}
+      <Link to="/players">
+        <Button variant="ghost" className="gap-2">
+          <ArrowLeft className="h-4 w-4" />
+          Voltar
+        </Button>
+      </Link>
+
+      {/* Player Header */}
+      <motion.div
+        initial={{ opacity: 0, y: 20 }}
+        animate={{ opacity: 1, y: 0 }}
+      >
+        <Card className="glass">
+          <CardContent className="p-6">
+            <div className="flex flex-col sm:flex-row items-start sm:items-center gap-6">
+              <div className="h-20 w-20 rounded-2xl bg-secondary flex items-center justify-center">
+                <User className="h-10 w-10 text-muted-foreground" />
+              </div>
+              <div className="flex-1">
+                <h1 className="text-3xl font-bold">{player.name}</h1>
+                {player.nickname && (
+                  <p className="text-lg text-muted-foreground">{player.nickname}</p>
+                )}
+              </div>
+              <div className="text-center sm:text-right">
+                <div className="rating-badge bg-primary text-primary-foreground text-2xl px-6 py-2">
+                  {player.current_rating}
+                </div>
+                <p className="text-sm text-muted-foreground mt-2">Rating Atual</p>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+      </motion.div>
+
+      {/* Stats */}
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 0.1 }}
+        >
+          <Card className="glass">
+            <CardContent className="p-4 text-center">
+              <Swords className="h-6 w-6 mx-auto text-muted-foreground mb-2" />
+              <div className="stat-value text-2xl">{stats.games}</div>
+              <p className="text-sm text-muted-foreground">Partidas</p>
+            </CardContent>
+          </Card>
+        </motion.div>
+
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 0.15 }}
+        >
+          <Card className="glass border-l-4 border-l-win">
+            <CardContent className="p-4 text-center">
+              <Trophy className="h-6 w-6 mx-auto text-win mb-2" />
+              <div className="stat-value text-2xl text-win">{stats.wins}</div>
+              <p className="text-sm text-muted-foreground">Vitórias</p>
+            </CardContent>
+          </Card>
+        </motion.div>
+
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 0.2 }}
+        >
+          <Card className="glass border-l-4 border-l-loss">
+            <CardContent className="p-4 text-center">
+              <div className="stat-value text-2xl text-loss">{stats.losses}</div>
+              <p className="text-sm text-muted-foreground">Derrotas</p>
+            </CardContent>
+          </Card>
+        </motion.div>
+
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 0.25 }}
+        >
+          <Card className="glass">
+            <CardContent className="p-4 text-center">
+              <TrendingUp className="h-6 w-6 mx-auto text-primary mb-2" />
+              <div className="stat-value text-2xl">{winRate}%</div>
+              <p className="text-sm text-muted-foreground">Taxa de Vitória</p>
+            </CardContent>
+          </Card>
+        </motion.div>
+      </div>
+
+      {/* Rating Chart */}
+      {chartData.length > 1 && (
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 0.3 }}
+        >
+          <Card className="glass">
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <TrendingUp className="h-5 w-5" />
+                Evolução do Rating
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="h-64">
+                <ResponsiveContainer width="100%" height="100%">
+                  <LineChart data={chartData}>
+                    <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
+                    <XAxis
+                      dataKey="date"
+                      stroke="hsl(var(--muted-foreground))"
+                      fontSize={12}
+                    />
+                    <YAxis
+                      stroke="hsl(var(--muted-foreground))"
+                      fontSize={12}
+                      domain={['auto', 'auto']}
+                    />
+                    <Tooltip
+                      contentStyle={{
+                        backgroundColor: 'hsl(var(--card))',
+                        border: '1px solid hsl(var(--border))',
+                        borderRadius: '8px',
+                      }}
+                      labelStyle={{ color: 'hsl(var(--foreground))' }}
+                    />
+                    <Line
+                      type="monotone"
+                      dataKey="rating"
+                      stroke="hsl(var(--primary))"
+                      strokeWidth={2}
+                      dot={{ fill: 'hsl(var(--primary))', strokeWidth: 2 }}
+                    />
+                  </LineChart>
+                </ResponsiveContainer>
+              </div>
+            </CardContent>
+          </Card>
+        </motion.div>
+      )}
+
+      {/* Match History */}
+      <motion.div
+        initial={{ opacity: 0, y: 20 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ delay: 0.35 }}
+      >
+        <Card className="glass">
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <Swords className="h-5 w-5" />
+              Histórico de Partidas
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            {matches.length === 0 ? (
+              <p className="text-muted-foreground text-center py-8">
+                Nenhuma partida registrada
+              </p>
+            ) : (
+              <div className="space-y-3">
+                {matches.map(match => {
+                  const isPlayerA = match.player_a_id === player.id;
+                  const opponent = isPlayerA ? match.player_b : match.player_a;
+                  const playerScore = isPlayerA ? match.score_a : match.score_b;
+                  const opponentScore = isPlayerA ? match.score_b : match.score_a;
+                  const delta = isPlayerA ? match.delta_a : -match.delta_a;
+                  const formattedDelta = formatDelta(delta);
+                  const result = getMatchResult(playerScore, opponentScore);
+
+                  return (
+                    <div
+                      key={match.id}
+                      className={cn(
+                        'p-4 rounded-lg bg-secondary/50 flex items-center justify-between gap-4',
+                        'border-l-4',
+                        result === 'win' && 'border-l-win',
+                        result === 'loss' && 'border-l-loss',
+                        result === 'draw' && 'border-l-draw'
+                      )}
+                    >
+                      <div className="flex-1">
+                        <div className="flex items-center gap-2">
+                          <span className="font-medium">vs {opponent.name}</span>
+                          <span className={cn('text-sm font-semibold', formattedDelta.colorClass)}>
+                            ({formattedDelta.text})
+                          </span>
+                        </div>
+                        <p className="text-sm text-muted-foreground">
+                          {format(new Date(match.played_at), 'dd/MM/yyyy HH:mm', { locale: ptBR })}
+                        </p>
+                      </div>
+                      <div className="text-right">
+                        <div
+                          className={cn(
+                            'font-mono font-bold text-xl',
+                            result === 'win' && 'text-win',
+                            result === 'loss' && 'text-loss',
+                            result === 'draw' && 'text-draw'
+                          )}
+                        >
+                          {playerScore} : {opponentScore}
+                        </div>
+                        <p className="text-xs text-muted-foreground capitalize">
+                          {result === 'win' ? 'Vitória' : result === 'loss' ? 'Derrota' : 'Empate'}
+                        </p>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </CardContent>
+        </Card>
+      </motion.div>
+    </div>
+  );
+}
