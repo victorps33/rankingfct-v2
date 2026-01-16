@@ -52,19 +52,34 @@ export function useNewMatches() {
     }
 
     try {
-      const { data, error } = await supabase
+      // Fetch matches
+      const { data: matchesData, error: matchesError } = await supabase
         .from('matches')
-        .select(`
-          *,
-          player_a:competition_players!matches_player_a_id_fkey(id, profile:global_profiles(display_name)),
-          player_b:competition_players!matches_player_b_id_fkey(id, profile:global_profiles(display_name))
-        `)
+        .select('*')
         .eq('competition_id', currentCompetition.id)
         .order('played_at', { ascending: false });
 
-      if (error) throw error;
+      if (matchesError) throw matchesError;
 
-      setMatches(data as MatchWithPlayers[]);
+      // Fetch competition players with their profiles
+      const { data: playersData, error: playersError } = await supabase
+        .from('competition_players')
+        .select('id, profile:global_profiles(display_name)')
+        .eq('competition_id', currentCompetition.id);
+
+      if (playersError) throw playersError;
+
+      // Map players by id
+      const playerMap = new Map(playersData?.map(p => [p.id, p]) || []);
+
+      // Enrich matches with player data
+      const enrichedMatches: MatchWithPlayers[] = (matchesData || []).map(m => ({
+        ...m,
+        player_a: playerMap.get(m.player_a_id) || { id: m.player_a_id, profile: { display_name: 'Desconhecido' } },
+        player_b: playerMap.get(m.player_b_id) || { id: m.player_b_id, profile: { display_name: 'Desconhecido' } }
+      }));
+
+      setMatches(enrichedMatches);
     } catch (error) {
       console.error('Error fetching matches:', error);
     } finally {

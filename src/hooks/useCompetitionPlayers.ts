@@ -66,14 +66,16 @@ export function useCompetitionPlayers() {
     if (!query.trim()) return [];
 
     try {
+      // Only select non-sensitive fields - exclude phone for privacy
       const { data, error } = await supabase
         .from('global_profiles')
-        .select('*')
+        .select('id, user_id, display_name, created_at')
         .ilike('display_name', `%${query}%`)
         .limit(10);
 
       if (error) throw error;
-      return data as GlobalProfile[];
+      // Return with phone as null since we don't fetch it for privacy
+      return (data || []).map(p => ({ ...p, phone: null })) as GlobalProfile[];
     } catch (error) {
       console.error('Error searching profiles:', error);
       return [];
