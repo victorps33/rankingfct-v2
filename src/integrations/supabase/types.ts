@@ -14,6 +14,124 @@ export type Database = {
   }
   public: {
     Tables: {
+      competition_invites: {
+        Row: {
+          competition_id: string
+          created_at: string
+          created_by_user_id: string
+          expires_at: string | null
+          id: string
+          max_uses: number | null
+          token: string
+          uses: number
+        }
+        Insert: {
+          competition_id: string
+          created_at?: string
+          created_by_user_id: string
+          expires_at?: string | null
+          id?: string
+          max_uses?: number | null
+          token: string
+          uses?: number
+        }
+        Update: {
+          competition_id?: string
+          created_at?: string
+          created_by_user_id?: string
+          expires_at?: string | null
+          id?: string
+          max_uses?: number | null
+          token?: string
+          uses?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "competition_invites_competition_id_fkey"
+            columns: ["competition_id"]
+            isOneToOne: false
+            referencedRelation: "competitions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      competition_members: {
+        Row: {
+          competition_id: string
+          created_at: string
+          id: string
+          role: Database["public"]["Enums"]["app_role"]
+          user_id: string
+        }
+        Insert: {
+          competition_id: string
+          created_at?: string
+          id?: string
+          role?: Database["public"]["Enums"]["app_role"]
+          user_id: string
+        }
+        Update: {
+          competition_id?: string
+          created_at?: string
+          id?: string
+          role?: Database["public"]["Enums"]["app_role"]
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "competition_members_competition_id_fkey"
+            columns: ["competition_id"]
+            isOneToOne: false
+            referencedRelation: "competitions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      competition_players: {
+        Row: {
+          competition_id: string
+          created_at: string
+          current_rating: number
+          id: string
+          initial_rating: number
+          profile_id: string
+          updated_at: string
+        }
+        Insert: {
+          competition_id: string
+          created_at?: string
+          current_rating?: number
+          id?: string
+          initial_rating?: number
+          profile_id: string
+          updated_at?: string
+        }
+        Update: {
+          competition_id?: string
+          created_at?: string
+          current_rating?: number
+          id?: string
+          initial_rating?: number
+          profile_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "competition_players_competition_id_fkey"
+            columns: ["competition_id"]
+            isOneToOne: false
+            referencedRelation: "competitions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "competition_players_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: false
+            referencedRelation: "global_profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       competitions: {
         Row: {
           created_at: string
@@ -48,6 +166,30 @@ export type Database = {
             referencedColumns: ["user_id"]
           },
         ]
+      }
+      global_profiles: {
+        Row: {
+          created_at: string
+          display_name: string
+          id: string
+          phone: string | null
+          user_id: string | null
+        }
+        Insert: {
+          created_at?: string
+          display_name: string
+          id?: string
+          phone?: string | null
+          user_id?: string | null
+        }
+        Update: {
+          created_at?: string
+          display_name?: string
+          id?: string
+          phone?: string | null
+          user_id?: string | null
+        }
+        Relationships: []
       }
       matches: {
         Row: {
@@ -189,9 +331,18 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      is_competition_admin: {
+        Args: { _competition_id: string; _user_id: string }
+        Returns: boolean
+      }
+      is_competition_member: {
+        Args: { _competition_id: string; _user_id: string }
+        Returns: boolean
+      }
+      use_invite: { Args: { invite_token: string }; Returns: string }
     }
     Enums: {
+      app_role: "owner" | "admin" | "member"
       match_result: "win" | "loss" | "draw"
     }
     CompositeTypes: {
@@ -320,6 +471,7 @@ export type CompositeTypes<
 export const Constants = {
   public: {
     Enums: {
+      app_role: ["owner", "admin", "member"],
       match_result: ["win", "loss", "draw"],
     },
   },
