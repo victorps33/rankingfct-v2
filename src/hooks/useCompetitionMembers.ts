@@ -34,22 +34,35 @@ export function useCompetitionMembers() {
     }
 
     try {
-      const { data, error } = await supabase
+      // Fetch members first
+      const { data: membersData, error: membersError } = await supabase
         .from('competition_members')
-        .select(`
-          *,
-          profile:profiles(display_name, email)
-        `)
+        .select('*')
         .eq('competition_id', currentCompetition.id)
         .order('created_at', { ascending: true });
 
-      if (error) throw error;
+      if (membersError) throw membersError;
 
-      const membersData = data as CompetitionMember[];
-      setMembers(membersData);
+      // Fetch profiles for all member user_ids
+      const userIds = membersData.map(m => m.user_id);
+      const { data: profiles, error: profilesError } = await supabase
+        .from('profiles')
+        .select('user_id, display_name, email')
+        .in('user_id', userIds);
+
+      if (profilesError) throw profilesError;
+
+      // Map profiles to members
+      const profileMap = new Map(profiles?.map(p => [p.user_id, p]) || []);
+      const enrichedMembers: CompetitionMember[] = membersData.map(m => ({
+        ...m,
+        profile: profileMap.get(m.user_id) as { display_name: string | null; email: string | null } | undefined
+      }));
+
+      setMembers(enrichedMembers);
 
       // Set current user's role
-      const currentMember = membersData.find(m => m.user_id === user?.id);
+      const currentMember = enrichedMembers.find(m => m.user_id === user?.id);
       setCurrentUserRole(currentMember?.role || null);
     } catch (error) {
       console.error('Error fetching members:', error);
