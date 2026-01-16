@@ -1,0 +1,190 @@
+import { useState, useEffect, useCallback } from 'react';
+import { supabase } from '@/integrations/supabase/client';
+import { useCompetition } from '@/contexts/CompetitionContext';
+import { toast } from 'sonner';
+
+export interface GlobalProfile {
+  id: string;
+  user_id: string | null;
+  display_name: string;
+  phone: string | null;
+  created_at: string;
+}
+
+export interface CompetitionPlayer {
+  id: string;
+  competition_id: string;
+  profile_id: string;
+  initial_rating: number;
+  current_rating: number;
+  created_at: string;
+  updated_at: string;
+  profile?: GlobalProfile;
+}
+
+export interface CompetitionPlayerWithProfile extends CompetitionPlayer {
+  profile: GlobalProfile;
+}
+
+export function useCompetitionPlayers() {
+  const { currentCompetition } = useCompetition();
+  const [players, setPlayers] = useState<CompetitionPlayerWithProfile[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  const fetchPlayers = useCallback(async () => {
+    if (!currentCompetition) {
+      setPlayers([]);
+      setLoading(false);
+      return;
+    }
+
+    try {
+      const { data, error } = await supabase
+        .from('competition_players')
+        .select(`
+          *,
+          profile:global_profiles(*)
+        `)
+        .eq('competition_id', currentCompetition.id)
+        .order('current_rating', { ascending: false });
+
+      if (error) throw error;
+
+      setPlayers(data as CompetitionPlayerWithProfile[]);
+    } catch (error) {
+      console.error('Error fetching competition players:', error);
+    } finally {
+      setLoading(false);
+    }
+  }, [currentCompetition]);
+
+  useEffect(() => {
+    fetchPlayers();
+  }, [fetchPlayers]);
+
+  const searchProfiles = async (query: string): Promise<GlobalProfile[]> => {
+    if (!query.trim()) return [];
+
+    try {
+      const { data, error } = await supabase
+        .from('global_profiles')
+        .select('*')
+        .ilike('display_name', `%${query}%`)
+        .limit(10);
+
+      if (error) throw error;
+      return data as GlobalProfile[];
+    } catch (error) {
+      console.error('Error searching profiles:', error);
+      return [];
+    }
+  };
+
+  const createProfile = async (displayName: string, phone?: string): Promise<GlobalProfile | null> => {
+    try {
+      const { data, error } = await supabase
+        .from('global_profiles')
+        .insert({
+          display_name: displayName.trim(),
+          phone: phone?.trim() || null,
+        })
+        .select()
+        .single();
+
+      if (error) throw error;
+      return data as GlobalProfile;
+    } catch (error: any) {
+      toast.error('Erro ao criar perfil: ' + error.message);
+      return null;
+    }
+  };
+
+  const addPlayerToCompetition = async (
+    profileId: string,
+    initialRating?: number
+  ): Promise<CompetitionPlayerWithProfile | null> => {
+    if (!currentCompetition) return null;
+
+    const rating = initialRating ?? currentCompetition.initial_rating;
+
+    try {
+      const { data, error } = await supabase
+        .from('competition_players')
+        .insert({
+          competition_id: currentCompetition.id,
+          profile_id: profileId,
+          initial_rating: rating,
+          current_rating: rating,
+        })
+        .select(`
+          *,
+          profile:global_profiles(*)
+        `)
+        .single();
+
+      if (error) {
+        if (error.code === '23505') {
+          toast.error('Jogador já está na competição!');
+        } else {
+          throw error;
+        }
+        return null;
+      }
+
+      const newPlayer = data as CompetitionPlayerWithProfile;
+      setPlayers(prev => 
+        [...prev, newPlayer].sort((a, b) => b.current_rating - a.current_rating)
+      );
+      toast.success('Jogador adicionado à competição!');
+      return newPlayer;
+    } catch (error: any) {
+      toast.error('Erro ao adicionar jogador: ' + error.message);
+      return null;
+    }
+  };
+
+  const removePlayerFromCompetition = async (playerId: string) => {
+    try {
+      const { error } = await supabase
+        .from('competition_players')
+        .delete()
+        .eq('id', playerId);
+
+      if (error) throw error;
+
+      setPlayers(prev => prev.filter(p => p.id !== playerId));
+      toast.success('Jogador removido da competição!');
+    } catch (error: any) {
+      toast.error('Erro ao remover jogador: ' + error.message);
+    }
+  };
+
+  const updatePlayerRating = async (playerId: string, newRating: number) => {
+    try {
+      const { error } = await supabase
+        .from('competition_players')
+        .update({ current_rating: newRating })
+        .eq('id', playerId);
+
+      if (error) throw error;
+
+      setPlayers(prev =>
+        prev.map(p => (p.id === playerId ? { ...p, current_rating: newRating } : p))
+          .sort((a, b) => b.current_rating - a.current_rating)
+      );
+    } catch (error: any) {
+      console.error('Error updating rating:', error);
+    }
+  };
+
+  return {
+    players,
+    loading,
+    searchProfiles,
+    createProfile,
+    addPlayerToCompetition,
+    removePlayerFromCompetition,
+    updatePlayerRating,
+    refreshPlayers: fetchPlayers,
+  };
+}
