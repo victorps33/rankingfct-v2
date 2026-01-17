@@ -363,11 +363,71 @@ export default function WeeklyHighlights() {
           </Card>
         </motion.div>
 
-        {/* Best Win Streak */}
+        {/* Most Active */}
         <motion.div
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.35 }}
+        >
+          <Card className="bg-card border h-full">
+            <CardHeader className="pb-3">
+              <CardTitle className="flex items-center gap-2 text-lg">
+                <Swords className="h-5 w-5 text-primary" />
+                Jogadores Mais Ativos
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              {weeklyData.mostActive.length === 0 ? (
+                <p className="text-muted-foreground text-center py-6">
+                  Nenhuma partida registrada esta semana
+                </p>
+              ) : (
+                <div className="space-y-3">
+                  {weeklyData.mostActive.map((player, index) => (
+                    <Link 
+                      key={player.playerId}
+                      to={`/players/${player.playerId}`}
+                      className="block"
+                    >
+                      <div className={cn(
+                        "flex items-center gap-3 p-3 rounded-lg transition-colors",
+                        "hover:bg-secondary/50",
+                        index === 0 && "bg-primary/10 border border-primary/20"
+                      )}>
+                        <div className={cn(
+                          "h-8 w-8 rounded-full flex items-center justify-center font-bold text-sm",
+                          index === 0 ? "bg-primary text-white" : "bg-muted text-muted-foreground"
+                        )}>
+                          {index + 1}
+                        </div>
+                        <div className="flex-1 min-w-0">
+                          <p className="font-medium truncate">{player.name}</p>
+                          <p className="text-xs text-muted-foreground">
+                            {player.ratingChange >= 0 ? (
+                              <span className="text-win">+{player.ratingChange} pts</span>
+                            ) : (
+                              <span className="text-loss">{player.ratingChange} pts</span>
+                            )}
+                          </p>
+                        </div>
+                        <div className="flex items-center gap-1 font-bold text-primary">
+                          <Swords className="h-4 w-4" />
+                          {player.games}
+                        </div>
+                      </div>
+                    </Link>
+                  ))}
+                </div>
+              )}
+            </CardContent>
+          </Card>
+        </motion.div>
+
+        {/* Longest Without Games */}
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 0.4 }}
         >
           <Card className="bg-card border h-full">
             <CardHeader className="pb-3">
@@ -419,66 +479,6 @@ export default function WeeklyHighlights() {
                       </Link>
                     );
                   })}
-                </div>
-              )}
-            </CardContent>
-          </Card>
-        </motion.div>
-
-        {/* Most Active */}
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.4 }}
-        >
-          <Card className="bg-card border h-full">
-            <CardHeader className="pb-3">
-              <CardTitle className="flex items-center gap-2 text-lg">
-                <Swords className="h-5 w-5 text-primary" />
-                Jogadores Mais Ativos
-              </CardTitle>
-            </CardHeader>
-            <CardContent>
-              {weeklyData.mostActive.length === 0 ? (
-                <p className="text-muted-foreground text-center py-6">
-                  Nenhuma partida registrada esta semana
-                </p>
-              ) : (
-                <div className="space-y-3">
-                  {weeklyData.mostActive.map((player, index) => (
-                    <Link 
-                      key={player.playerId}
-                      to={`/players/${player.playerId}`}
-                      className="block"
-                    >
-                      <div className={cn(
-                        "flex items-center gap-3 p-3 rounded-lg transition-colors",
-                        "hover:bg-secondary/50",
-                        index === 0 && "bg-primary/10 border border-primary/20"
-                      )}>
-                        <div className={cn(
-                          "h-8 w-8 rounded-full flex items-center justify-center font-bold text-sm",
-                          index === 0 ? "bg-primary text-white" : "bg-muted text-muted-foreground"
-                        )}>
-                          {index + 1}
-                        </div>
-                        <div className="flex-1 min-w-0">
-                          <p className="font-medium truncate">{player.name}</p>
-                          <p className="text-xs text-muted-foreground">
-                            {player.ratingChange >= 0 ? (
-                              <span className="text-win">+{player.ratingChange} pts</span>
-                            ) : (
-                              <span className="text-loss">{player.ratingChange} pts</span>
-                            )}
-                          </p>
-                        </div>
-                        <div className="flex items-center gap-1 font-bold text-primary">
-                          <Swords className="h-4 w-4" />
-                          {player.games}
-                        </div>
-                      </div>
-                    </Link>
-                  ))}
                 </div>
               )}
             </CardContent>
