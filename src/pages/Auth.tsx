@@ -28,7 +28,12 @@ export default function Auth() {
 
   // Redirect if already logged in
   if (user) {
-    navigate('/leaderboard');
+    const pendingToken = sessionStorage.getItem('pendingInviteToken');
+    if (pendingToken) {
+      navigate(`/join/${pendingToken}`);
+    } else {
+      navigate('/leaderboard');
+    }
     return null;
   }
 
@@ -49,7 +54,12 @@ export default function Auth() {
           }
         } else {
           toast.success('Bem-vindo de volta!');
-          navigate('/leaderboard');
+          const pendingToken = sessionStorage.getItem('pendingInviteToken');
+          if (pendingToken) {
+            navigate(`/join/${pendingToken}`);
+          } else {
+            navigate('/leaderboard');
+          }
         }
       } else {
         const { error } = await signUp(validated.email, validated.password, validated.displayName);
@@ -61,7 +71,12 @@ export default function Auth() {
           }
         } else {
           toast.success('Conta criada com sucesso!');
-          navigate('/leaderboard');
+          const pendingToken = sessionStorage.getItem('pendingInviteToken');
+          if (pendingToken) {
+            navigate(`/join/${pendingToken}`);
+          } else {
+            navigate('/leaderboard');
+          }
         }
       }
     } catch (err) {
