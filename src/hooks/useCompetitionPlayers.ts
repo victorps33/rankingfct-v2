@@ -39,11 +39,12 @@ export function useCompetitionPlayers() {
     }
 
     try {
+      // Select only non-sensitive profile fields (exclude phone)
       const { data, error } = await supabase
         .from('competition_players')
         .select(`
           *,
-          profile:global_profiles(*)
+          profile:global_profiles(id, user_id, display_name, created_at)
         `)
         .eq('competition_id', currentCompetition.id)
         .order('current_rating', { ascending: false });
@@ -144,7 +145,7 @@ export function useCompetitionPlayers() {
         })
         .select(`
           *,
-          profile:global_profiles(*)
+          profile:global_profiles(id, user_id, display_name, created_at)
         `)
         .single();
 
