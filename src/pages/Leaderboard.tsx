@@ -1,5 +1,5 @@
 import { motion } from 'framer-motion';
-import { Trophy, Medal, Crown } from 'lucide-react';
+import { Trophy, Medal, Crown, Clock, TrendingDown } from 'lucide-react';
 import { useCompetitionPlayers } from '@/hooks/useCompetitionPlayers';
 import { useNewMatches } from '@/hooks/useNewMatches';
 import { useCompetition } from '@/contexts/CompetitionContext';
@@ -11,7 +11,7 @@ import { Link } from 'react-router-dom';
 export default function Leaderboard() {
   const { currentCompetition } = useCompetition();
   const { players, loading: playersLoading } = useCompetitionPlayers();
-  const { getPlayerStats } = useNewMatches();
+  const { getPlayerStats, getWeeksAtPosition } = useNewMatches();
 
   if (!currentCompetition) {
     return (
@@ -109,6 +109,13 @@ export default function Leaderboard() {
             const stats = getPlayerStats(player.id);
             const isTop3 = position <= 3;
             const winRate = stats.games > 0 ? Math.round((stats.wins / stats.games) * 100) : 0;
+            const isLeader = position === 1;
+            const isLast = position === players.length && players.length > 1;
+            
+            // Calculate weeks at position for leader and last place
+            const weeksAtPosition = (isLeader || isLast) 
+              ? getWeeksAtPosition(player.id, isLeader ? 'first' : 'last', players)
+              : 0;
 
             return (
               <motion.div
@@ -161,6 +168,16 @@ export default function Leaderboard() {
                             <h3 className="font-semibold text-lg truncate group-hover:text-primary transition-colors">
                               {player.profile?.display_name || 'Jogador'}
                             </h3>
+                            {/* Weeks at position badge */}
+                            {(isLeader || isLast) && weeksAtPosition > 0 && (
+                              <span className={cn(
+                                "inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium",
+                                isLeader ? "bg-gold/20 text-gold" : "bg-muted text-muted-foreground"
+                              )}>
+                                {isLeader ? <Clock className="h-3 w-3" /> : <TrendingDown className="h-3 w-3" />}
+                                {weeksAtPosition} {weeksAtPosition === 1 ? 'semana' : 'semanas'}
+                              </span>
+                            )}
                           </div>
                           <div className="flex items-center gap-3 text-sm mt-1.5">
                             <span className="text-muted-foreground">{stats.games} jogos</span>
