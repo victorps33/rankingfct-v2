@@ -203,20 +203,20 @@ export function useCompetitionPlayers() {
   };
 
   const updateProfile = async (profileId: string, displayName: string): Promise<boolean> => {
+    if (!currentCompetition) {
+      toast.error('Nenhuma competição selecionada');
+      return false;
+    }
+
     try {
-      const { error, count } = await supabase
-        .from('global_profiles')
-        .update({ display_name: displayName.trim() })
-        .eq('id', profileId)
-        .select('id');
+      // Use RPC function that allows admins to update any player's profile in their competition
+      const { data, error } = await supabase.rpc('admin_update_profile_name', {
+        _profile_id: profileId,
+        _competition_id: currentCompetition.id,
+        _display_name: displayName.trim(),
+      });
 
       if (error) throw error;
-      
-      // Check if the update actually affected any rows (RLS may block updates to other users' profiles)
-      if (count === 0) {
-        toast.error('Sem permissão para editar este perfil');
-        return false;
-      }
 
       setPlayers(prev =>
         prev.map(p => 
@@ -229,9 +229,11 @@ export function useCompetitionPlayers() {
       toast.success('Perfil atualizado!');
       return true;
     } catch (error: any) {
-      // RLS typically throws a generic error, provide better feedback
-      if (error.code === '42501' || error.message?.includes('policy')) {
-        toast.error('Sem permissão para editar este perfil');
+      // Provide user-friendly error messages
+      if (error.message?.includes('not an admin')) {
+        toast.error('Sem permissão: você não é admin desta competição');
+      } else if (error.message?.includes('not a player')) {
+        toast.error('Este perfil não está nesta competição');
       } else {
         toast.error('Erro ao atualizar perfil: ' + error.message);
       }
