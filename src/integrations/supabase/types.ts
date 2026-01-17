@@ -130,6 +130,13 @@ export type Database = {
             referencedRelation: "global_profiles"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "competition_players_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: false
+            referencedRelation: "global_profiles_public"
+            referencedColumns: ["id"]
+          },
         ]
       }
       competitions: {
@@ -328,7 +335,27 @@ export type Database = {
       }
     }
     Views: {
-      [_ in never]: never
+      global_profiles_public: {
+        Row: {
+          created_at: string | null
+          display_name: string | null
+          id: string | null
+          user_id: string | null
+        }
+        Insert: {
+          created_at?: string | null
+          display_name?: string | null
+          id?: string | null
+          user_id?: string | null
+        }
+        Update: {
+          created_at?: string | null
+          display_name?: string | null
+          id?: string | null
+          user_id?: string | null
+        }
+        Relationships: []
+      }
     }
     Functions: {
       is_competition_admin: {
