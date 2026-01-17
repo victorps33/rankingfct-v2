@@ -1,8 +1,9 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { motion } from 'framer-motion';
 import { Settings as SettingsIcon, Plus, Trash2, Save, LogOut } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { useCompetition } from '@/contexts/CompetitionContext';
+import { useCompetitionMembers } from '@/hooks/useCompetitionMembers';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -10,6 +11,8 @@ import { Label } from '@/components/ui/label';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogFooter } from '@/components/ui/dialog';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
 import { Separator } from '@/components/ui/separator';
+import { InvitesSection } from '@/components/settings/InvitesSection';
+import { MembersSection } from '@/components/settings/MembersSection';
 
 export default function Settings() {
   const { user, signOut } = useAuth();
@@ -20,6 +23,7 @@ export default function Settings() {
     updateCompetition,
     deleteCompetition,
   } = useCompetition();
+  const { isAdmin } = useCompetitionMembers();
 
   const [newDialogOpen, setNewDialogOpen] = useState(false);
   const [newName, setNewName] = useState('');
@@ -32,13 +36,13 @@ export default function Settings() {
   const [editKFactor, setEditKFactor] = useState(currentCompetition?.k_factor || 64);
 
   // Sync edit fields when competition changes
-  useState(() => {
+  useEffect(() => {
     if (currentCompetition) {
       setEditName(currentCompetition.name);
       setEditInitialRating(currentCompetition.initial_rating);
       setEditKFactor(currentCompetition.k_factor);
     }
-  });
+  }, [currentCompetition]);
 
   const handleCreateCompetition = async () => {
     if (!newName.trim()) return;
@@ -241,9 +245,15 @@ export default function Settings() {
                 </AlertDialog>
               </div>
             </CardContent>
-          </Card>
+        </Card>
         </motion.div>
       )}
+
+      {/* Invites Section - only for admins */}
+      {currentCompetition && isAdmin && <InvitesSection />}
+
+      {/* Members Section */}
+      {currentCompetition && <MembersSection />}
 
       <Separator />
 
