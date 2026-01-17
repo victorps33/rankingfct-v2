@@ -26,13 +26,13 @@ export interface Match {
 export interface MatchWithPlayers extends Match {
   player_a: {
     id: string;
-    profile: {
+    profile?: {
       display_name: string;
     };
   };
   player_b: {
     id: string;
-    profile: {
+    profile?: {
       display_name: string;
     };
   };

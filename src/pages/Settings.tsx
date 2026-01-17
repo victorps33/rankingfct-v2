@@ -289,7 +289,7 @@ export default function Settings() {
       >
         <Card className="glass">
           <CardHeader>
-            <CardTitle>Sobre o Sistema ELO</CardTitle>
+            <CardTitle>Sobre o Sistema de Ranking</CardTitle>
           </CardHeader>
           <CardContent className="text-sm text-muted-foreground space-y-2">
             <p>
