@@ -170,48 +170,58 @@ export function PlayerCard({
               )}
             </div>
 
-            {/* Stats */}
-            <div className="pt-3 border-t border-border/50 space-y-2">
-              <div className="flex items-center justify-between text-sm">
-                <span className="text-muted-foreground flex items-center gap-1">
-                  <Swords className="h-3.5 w-3.5" />
-                  Jogos
-                </span>
-                <span className="font-medium">{stats.games}</span>
-              </div>
-              
-              <div className="flex items-center justify-between text-sm">
-                <span className="text-muted-foreground">V/D/E</span>
-                <div className="flex gap-2">
-                  <span className="text-win font-medium">{stats.wins}</span>
-                  <span className="text-muted-foreground">/</span>
-                  <span className="text-loss font-medium">{stats.losses}</span>
-                  <span className="text-muted-foreground">/</span>
-                  <span className="text-draw font-medium">{stats.draws}</span>
+            {/* Stats Grid */}
+            <div className="pt-3 border-t border-border/50">
+              <div className="grid grid-cols-4 gap-3">
+                {/* Games */}
+                <div className="text-center p-2 rounded-lg bg-secondary/50">
+                  <div className="flex items-center justify-center gap-1 mb-1">
+                    <Swords className="h-3.5 w-3.5 text-muted-foreground" />
+                  </div>
+                  <div className="font-bold text-lg">{stats.games}</div>
+                  <div className="text-xs text-muted-foreground">Jogos</div>
                 </div>
-              </div>
-              
-              <div className="flex items-center justify-between text-sm">
-                <span className="text-muted-foreground flex items-center gap-1">
-                  <TrendingUp className="h-3.5 w-3.5" />
-                  Taxa de vitória
-                </span>
-                <span className={cn(
-                  "font-medium",
-                  winRate >= 50 ? "text-win" : winRate > 0 ? "text-loss" : "text-muted-foreground"
-                )}>
-                  {winRate}%
-                </span>
+
+                {/* Wins */}
+                <div className="text-center p-2 rounded-lg bg-win/10">
+                  <div className="font-bold text-lg text-win">{stats.wins}</div>
+                  <div className="text-xs text-muted-foreground">Vitórias</div>
+                </div>
+
+                {/* Losses */}
+                <div className="text-center p-2 rounded-lg bg-loss/10">
+                  <div className="font-bold text-lg text-loss">{stats.losses}</div>
+                  <div className="text-xs text-muted-foreground">Derrotas</div>
+                </div>
+
+                {/* Win Rate */}
+                <div className="text-center p-2 rounded-lg bg-primary/10">
+                  <div className="flex items-center justify-center gap-1 mb-1">
+                    <TrendingUp className="h-3.5 w-3.5 text-primary" />
+                  </div>
+                  <div className={cn(
+                    "font-bold text-lg",
+                    winRate >= 50 ? "text-primary" : "text-muted-foreground"
+                  )}>
+                    {winRate}%
+                  </div>
+                  <div className="text-xs text-muted-foreground">Taxa</div>
+                </div>
               </div>
 
-              {mostPlayed && (
-                <div className="flex items-center justify-between text-sm">
-                  <span className="text-muted-foreground">Mais jogado</span>
-                  <span className="font-medium truncate max-w-[120px]">
-                    {mostPlayed.name} ({mostPlayed.count}x)
+              {/* Additional info row */}
+              <div className="flex items-center justify-between mt-3 text-sm">
+                {stats.draws > 0 && (
+                  <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-draw/10 text-draw">
+                    {stats.draws} empate{stats.draws > 1 ? 's' : ''}
                   </span>
-                </div>
-              )}
+                )}
+                {mostPlayed && (
+                  <span className="text-muted-foreground text-xs ml-auto">
+                    Rival: <span className="font-medium text-foreground">{mostPlayed.name}</span> ({mostPlayed.count}x)
+                  </span>
+                )}
+              </div>
             </div>
           </div>
 
