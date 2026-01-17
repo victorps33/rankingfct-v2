@@ -333,6 +333,88 @@ export function useNewMatches() {
     return history;
   };
 
+  // Calculate how many weeks a player has been in a specific position (1st or last)
+  const getWeeksAtPosition = (
+    playerId: string, 
+    position: 'first' | 'last',
+    allPlayers: CompetitionPlayerWithProfile[]
+  ): number => {
+    if (!currentCompetition || allPlayers.length < 2) return 0;
+
+    // Get all matches ordered by date (oldest first)
+    const sortedMatches = [...matches].sort(
+      (a, b) => new Date(a.played_at).getTime() - new Date(b.played_at).getTime()
+    );
+
+    if (sortedMatches.length === 0) return 0;
+
+    // Build rating history for all players
+    const playerRatings: Record<string, number> = {};
+    for (const player of allPlayers) {
+      playerRatings[player.id] = player.initial_rating;
+    }
+
+    // Track when the current leader/last became that position
+    let positionStartDate: Date | null = null;
+    
+    // Check initial state (before any matches)
+    const getPositionHolder = (ratings: Record<string, number>) => {
+      const entries = Object.entries(ratings);
+      if (entries.length === 0) return null;
+      
+      entries.sort((a, b) => b[1] - a[1]); // Sort by rating descending
+      
+      if (position === 'first') {
+        return entries[0][0];
+      } else {
+        return entries[entries.length - 1][0];
+      }
+    };
+
+    let currentPositionHolder = getPositionHolder(playerRatings);
+    
+    // If the player was already in position at the start
+    if (currentPositionHolder === playerId) {
+      // Use competition creation or first match as start
+      positionStartDate = sortedMatches.length > 0 
+        ? new Date(sortedMatches[0].played_at)
+        : new Date();
+    }
+
+    // Replay all matches to track position changes
+    for (const match of sortedMatches) {
+      // Update ratings after this match
+      if (playerRatings[match.player_a_id] !== undefined) {
+        playerRatings[match.player_a_id] = match.rating_after_a;
+      }
+      if (playerRatings[match.player_b_id] !== undefined) {
+        playerRatings[match.player_b_id] = match.rating_after_b;
+      }
+
+      const newPositionHolder = getPositionHolder(playerRatings);
+      
+      if (newPositionHolder === playerId && currentPositionHolder !== playerId) {
+        // Player just took the position
+        positionStartDate = new Date(match.played_at);
+      } else if (newPositionHolder !== playerId && currentPositionHolder === playerId) {
+        // Player lost the position
+        positionStartDate = null;
+      }
+      
+      currentPositionHolder = newPositionHolder;
+    }
+
+    // If player is currently in the position, calculate weeks
+    if (positionStartDate && currentPositionHolder === playerId) {
+      const now = new Date();
+      const diffMs = now.getTime() - positionStartDate.getTime();
+      const diffWeeks = Math.floor(diffMs / (1000 * 60 * 60 * 24 * 7));
+      return diffWeeks;
+    }
+
+    return 0;
+  };
+
   return {
     matches,
     loading,
@@ -342,6 +424,7 @@ export function useNewMatches() {
     getPlayerMatches,
     getPlayerStats,
     getPlayerRatingHistory,
+    getWeeksAtPosition,
     refreshMatches: fetchMatches,
   };
 }
