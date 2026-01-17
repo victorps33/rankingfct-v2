@@ -43,17 +43,17 @@ export function useCompetitionMembers() {
 
       if (membersError) throw membersError;
 
-      // Fetch profiles for all member user_ids
+      // Fetch profiles from the public view (excludes email for privacy)
       const userIds = membersData.map(m => m.user_id);
-      const { data: profiles, error: profilesError } = await supabase
-        .from('profiles')
-        .select('user_id, display_name, email')
+      const { data: profiles, error: profilesError } = await (supabase
+        .from('profiles_public') as any)
+        .select('user_id, display_name')
         .in('user_id', userIds);
 
       if (profilesError) throw profilesError;
 
-      // Map profiles to members
-      const profileMap = new Map(profiles?.map(p => [p.user_id, p]) || []);
+      // Map profiles to members (without email for privacy)
+      const profileMap = new Map((profiles || []).map((p: any) => [p.user_id, p]));
       const enrichedMembers: CompetitionMember[] = membersData.map(m => ({
         ...m,
         profile: profileMap.get(m.user_id) as { display_name: string | null; email: string | null } | undefined
