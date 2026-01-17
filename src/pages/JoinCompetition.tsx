@@ -88,30 +88,63 @@ export default function JoinCompetition() {
   };
 
   const createPlayerProfile = async () => {
-    if (!playerName.trim() || !competitionId) return;
+    if (!user || !playerName.trim() || !competitionId) return;
 
     setIsCreatingPlayer(true);
 
     try {
-      // Create global profile
+      const displayName = playerName.trim();
+      let profileId: string | null = null;
+
+      // Create (or reuse) global profile
       const { data: profileData, error: profileError } = await supabase.rpc('create_global_profile', {
-        _display_name: playerName.trim()
+        _display_name: displayName,
       });
 
-      if (profileError) throw profileError;
+      if (profileError) {
+        const isDuplicateProfile =
+          profileError.code === '23505' ||
+          (typeof profileError.message === 'string' &&
+            profileError.message.includes('global_profiles_user_id_key'));
 
-      const profile = profileData?.[0];
-      if (!profile) throw new Error('Falha ao criar perfil');
+        if (!isDuplicateProfile) throw profileError;
+
+        // If the user already has a global profile, reuse it
+        const { data: existingProfile, error: existingError } = await supabase
+          .from('global_profiles')
+          .select('id, display_name')
+          .eq('user_id', user.id)
+          .maybeSingle();
+
+        if (existingError) throw existingError;
+        if (!existingProfile?.id) {
+          throw new Error('Seu perfil já existe, mas não foi possível recuperá-lo.');
+        }
+
+        profileId = existingProfile.id;
+
+        // Keep the global profile name in sync with what the user typed
+        if (existingProfile.display_name !== displayName) {
+          await supabase
+            .from('global_profiles')
+            .update({ display_name: displayName })
+            .eq('id', existingProfile.id);
+        }
+      } else {
+        const createdProfile = Array.isArray(profileData) ? profileData?.[0] : null;
+        if (!createdProfile?.id) throw new Error('Falha ao criar perfil');
+        profileId = createdProfile.id;
+      }
+
+      if (!profileId) throw new Error('Falha ao obter perfil');
 
       // Add player to competition
-      const { error: playerError } = await supabase
-        .from('competition_players')
-        .insert({
-          competition_id: competitionId,
-          profile_id: profile.id,
-          initial_rating: initialRating,
-          current_rating: initialRating
-        });
+      const { error: playerError } = await supabase.from('competition_players').insert({
+        competition_id: competitionId,
+        profile_id: profileId,
+        initial_rating: initialRating,
+        current_rating: initialRating,
+      });
 
       if (playerError) {
         if (playerError.message.includes('duplicate')) {
