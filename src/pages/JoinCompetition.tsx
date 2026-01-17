@@ -1,13 +1,16 @@
 import { useEffect, useState } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { Trophy, Loader2, AlertCircle, CheckCircle2 } from 'lucide-react';
+import { Trophy, Loader2, AlertCircle, CheckCircle2, UserPlus } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { toast } from 'sonner';
 
-type JoinStatus = 'checking' | 'needs_auth' | 'joining' | 'success' | 'error' | 'already_member';
+type JoinStatus = 'checking' | 'needs_auth' | 'joining' | 'success' | 'create_player' | 'error' | 'already_member';
 
 export default function JoinCompetition() {
   const { token } = useParams<{ token: string }>();
@@ -16,6 +19,10 @@ export default function JoinCompetition() {
   const [status, setStatus] = useState<JoinStatus>('checking');
   const [error, setError] = useState<string>('');
   const [competitionId, setCompetitionId] = useState<string>('');
+  const [competitionName, setCompetitionName] = useState<string>('');
+  const [playerName, setPlayerName] = useState<string>('');
+  const [initialRating, setInitialRating] = useState<number>(1000);
+  const [isCreatingPlayer, setIsCreatingPlayer] = useState(false);
 
   useEffect(() => {
     if (authLoading) return;
@@ -46,7 +53,6 @@ export default function JoinCompetition() {
       if (error) {
         if (error.message.includes('already')) {
           setStatus('already_member');
-          // Get competition ID from error context or redirect
           setTimeout(() => navigate('/leaderboard'), 2000);
         } else {
           throw error;
@@ -54,21 +60,82 @@ export default function JoinCompetition() {
         return;
       }
 
-      setCompetitionId(data as string);
-      setStatus('success');
+      const compId = data as string;
+      setCompetitionId(compId);
+
+      // Fetch competition details for initial rating
+      const { data: compData } = await supabase
+        .from('competitions')
+        .select('name, initial_rating')
+        .eq('id', compId)
+        .single();
+
+      if (compData) {
+        setCompetitionName(compData.name);
+        setInitialRating(compData.initial_rating);
+      }
 
       // Clear pending invite
       sessionStorage.removeItem('pendingInviteToken');
 
-      // Redirect after short delay
-      setTimeout(() => {
-        navigate('/leaderboard');
-      }, 2000);
+      // Show create player option
+      setStatus('create_player');
     } catch (err: any) {
       console.error('Join error:', err);
       setError(err.message || 'Erro ao entrar na competição');
       setStatus('error');
     }
+  };
+
+  const createPlayerProfile = async () => {
+    if (!playerName.trim() || !competitionId) return;
+
+    setIsCreatingPlayer(true);
+
+    try {
+      // Create global profile
+      const { data: profileData, error: profileError } = await supabase.rpc('create_global_profile', {
+        _display_name: playerName.trim()
+      });
+
+      if (profileError) throw profileError;
+
+      const profile = profileData?.[0];
+      if (!profile) throw new Error('Falha ao criar perfil');
+
+      // Add player to competition
+      const { error: playerError } = await supabase
+        .from('competition_players')
+        .insert({
+          competition_id: competitionId,
+          profile_id: profile.id,
+          initial_rating: initialRating,
+          current_rating: initialRating
+        });
+
+      if (playerError) {
+        if (playerError.message.includes('duplicate')) {
+          toast.info('Você já está cadastrado como jogador!');
+        } else {
+          throw playerError;
+        }
+      } else {
+        toast.success('Jogador criado com sucesso!');
+      }
+
+      setStatus('success');
+      setTimeout(() => navigate('/leaderboard'), 2000);
+    } catch (err: any) {
+      console.error('Create player error:', err);
+      toast.error('Erro ao criar jogador: ' + err.message);
+    } finally {
+      setIsCreatingPlayer(false);
+    }
+  };
+
+  const skipPlayerCreation = () => {
+    setStatus('success');
+    setTimeout(() => navigate('/leaderboard'), 2000);
   };
 
   const goToAuth = () => {
@@ -116,6 +183,80 @@ export default function JoinCompetition() {
               <div className="flex flex-col items-center py-8">
                 <Loader2 className="h-8 w-8 animate-spin text-primary mb-4" />
                 <p className="text-muted-foreground">Entrando na competição...</p>
+              </div>
+            )}
+
+            {status === 'create_player' && (
+              <div className="space-y-6">
+                <div className="flex flex-col items-center">
+                  <motion.div
+                    initial={{ scale: 0 }}
+                    animate={{ scale: 1 }}
+                    className="h-16 w-16 rounded-full bg-primary/20 flex items-center justify-center mb-4"
+                  >
+                    <UserPlus className="h-8 w-8 text-primary" />
+                  </motion.div>
+                  <p className="text-lg font-semibold text-center">
+                    Bem-vindo à {competitionName || 'competição'}!
+                  </p>
+                  <p className="text-muted-foreground text-center mt-2">
+                    Crie seu perfil de jogador para participar dos jogos
+                  </p>
+                </div>
+
+                <div className="space-y-4">
+                  <div className="space-y-2">
+                    <Label htmlFor="playerName">Seu nome de jogador</Label>
+                    <Input
+                      id="playerName"
+                      placeholder="Digite seu nome"
+                      value={playerName}
+                      onChange={(e) => setPlayerName(e.target.value)}
+                      disabled={isCreatingPlayer}
+                    />
+                  </div>
+
+                  <div className="space-y-2">
+                    <Label htmlFor="initialRating">Rating inicial</Label>
+                    <Input
+                      id="initialRating"
+                      type="number"
+                      value={initialRating}
+                      onChange={(e) => setInitialRating(Number(e.target.value))}
+                      disabled={isCreatingPlayer}
+                    />
+                    <p className="text-xs text-muted-foreground">
+                      Este é o rating padrão da competição
+                    </p>
+                  </div>
+
+                  <Button
+                    onClick={createPlayerProfile}
+                    disabled={!playerName.trim() || isCreatingPlayer}
+                    className="w-full glow-primary"
+                  >
+                    {isCreatingPlayer ? (
+                      <>
+                        <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                        Criando...
+                      </>
+                    ) : (
+                      <>
+                        <UserPlus className="h-4 w-4 mr-2" />
+                        Criar meu jogador
+                      </>
+                    )}
+                  </Button>
+
+                  <Button
+                    variant="ghost"
+                    onClick={skipPlayerCreation}
+                    disabled={isCreatingPlayer}
+                    className="w-full"
+                  >
+                    Pular por agora
+                  </Button>
+                </div>
               </div>
             )}
 
