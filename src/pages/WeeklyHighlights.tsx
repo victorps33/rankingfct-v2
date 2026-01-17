@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { motion } from 'framer-motion';
 import { 
   TrendingUp, 
@@ -18,20 +18,30 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { cn } from '@/lib/utils';
 import { Link } from 'react-router-dom';
 import { getMatchResult } from '@/lib/elo';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
+
+type PeriodDays = 7 | 14 | 30;
 
 export default function WeeklyHighlights() {
   const { currentCompetition } = useCompetition();
   const { players, loading: playersLoading } = useCompetitionPlayers();
   const { matches, loading: matchesLoading } = useNewMatches();
+  const [periodDays, setPeriodDays] = useState<PeriodDays>(7);
 
   const loading = playersLoading || matchesLoading;
 
-  // Get matches from the last 7 days
+  // Get matches from the selected period
   const weeklyData = useMemo(() => {
     const now = new Date();
-    const oneWeekAgo = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
+    const periodStart = new Date(now.getTime() - periodDays * 24 * 60 * 60 * 1000);
     
-    const weeklyMatches = matches.filter(m => new Date(m.played_at) >= oneWeekAgo);
+    const weeklyMatches = matches.filter(m => new Date(m.played_at) >= periodStart);
     
     // Calculate rating changes for each player
     const playerChanges: Record<string, { 
@@ -157,9 +167,9 @@ export default function WeeklyHighlights() {
       totalMatches,
       activePlayers,
       inactivePlayers,
-      weekStart: oneWeekAgo,
+      periodStart,
     };
-  }, [matches, players]);
+  }, [matches, players, periodDays]);
 
   if (!currentCompetition) {
     return (
@@ -190,20 +200,32 @@ export default function WeeklyHighlights() {
     return date.toLocaleDateString('pt-BR', { day: '2-digit', month: 'short' });
   };
 
+  const periodLabel = periodDays === 7 ? 'Semana' : periodDays === 14 ? '14 Dias' : 'Mês';
+
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div className="flex items-center justify-between">
+      <div className="flex items-center justify-between flex-wrap gap-4">
         <div>
           <h1 className="text-3xl font-bold flex items-center gap-3">
             <Award className="h-8 w-8 text-primary" />
-            Destaques da Semana
+            Destaques {periodDays === 7 ? 'da Semana' : periodDays === 14 ? 'de 14 Dias' : 'do Mês'}
           </h1>
           <p className="text-muted-foreground mt-1 flex items-center gap-2">
             <Calendar className="h-4 w-4" />
-            {formatDate(weeklyData.weekStart)} - {formatDate(new Date())}
+            {formatDate(weeklyData.periodStart)} - {formatDate(new Date())}
           </p>
         </div>
+        <Select value={String(periodDays)} onValueChange={(v) => setPeriodDays(Number(v) as PeriodDays)}>
+          <SelectTrigger className="w-[140px]">
+            <SelectValue placeholder="Período" />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="7">7 dias</SelectItem>
+            <SelectItem value="14">14 dias</SelectItem>
+            <SelectItem value="30">30 dias</SelectItem>
+          </SelectContent>
+        </Select>
       </div>
 
       {/* Weekly Stats Summary */}
