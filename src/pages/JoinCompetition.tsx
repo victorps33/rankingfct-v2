@@ -4,6 +4,7 @@ import { motion } from 'framer-motion';
 import { Trophy, Loader2, AlertCircle, CheckCircle2, UserPlus, User } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
+import { useCompetition } from '@/contexts/CompetitionContext';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -16,6 +17,7 @@ export default function JoinCompetition() {
   const { token } = useParams<{ token: string }>();
   const navigate = useNavigate();
   const { user, loading: authLoading } = useAuth();
+  const { competitions, setCurrentCompetition, refreshCompetitions } = useCompetition();
   const [status, setStatus] = useState<JoinStatus>('checking');
   const [error, setError] = useState<string>('');
   const [competitionId, setCompetitionId] = useState<string>('');
@@ -340,15 +342,24 @@ export default function JoinCompetition() {
                             Competições com este perfil:
                           </p>
                           <div className="flex flex-wrap gap-1">
-                            {profileCompetitions.map((comp) => (
-                              <span
-                                key={comp.id}
-                                className="inline-flex items-center px-2 py-0.5 rounded-full text-xs bg-primary/10 text-primary"
-                              >
-                                <Trophy className="h-3 w-3 mr-1" />
-                                {comp.name}
-                              </span>
-                            ))}
+                            {profileCompetitions.map((comp) => {
+                              const fullCompetition = competitions.find(c => c.id === comp.id);
+                              return (
+                                <button
+                                  key={comp.id}
+                                  onClick={() => {
+                                    if (fullCompetition) {
+                                      setCurrentCompetition(fullCompetition);
+                                    }
+                                    navigate('/leaderboard');
+                                  }}
+                                  className="inline-flex items-center px-2 py-0.5 rounded-full text-xs bg-primary/10 text-primary hover:bg-primary/20 transition-colors cursor-pointer"
+                                >
+                                  <Trophy className="h-3 w-3 mr-1" />
+                                  {comp.name}
+                                </button>
+                              );
+                            })}
                           </div>
                         </div>
                       )}
