@@ -61,16 +61,36 @@ export function useNewMatches() {
 
       if (matchesError) throw matchesError;
 
-      // Fetch competition players with their profiles
+      // Fetch competition players
       const { data: playersData, error: playersError } = await supabase
         .from('competition_players')
-        .select('id, profile:global_profiles(display_name)')
+        .select('id, profile_id')
         .eq('competition_id', currentCompetition.id);
 
       if (playersError) throw playersError;
 
-      // Map players by id
-      const playerMap = new Map(playersData?.map(p => [p.id, p]) || []);
+      // Fetch profiles from the public view (excludes phone for privacy)
+      const profileIds = playersData?.map(p => p.profile_id) || [];
+      const { data: profilesData, error: profilesError } = await (supabase
+        .from('global_profiles_public') as any)
+        .select('id, display_name')
+        .in('id', profileIds);
+
+      if (profilesError) throw profilesError;
+
+      // Map profiles by id with proper typing
+      const profileMap = new Map<string, { display_name: string }>(
+        (profilesData || []).map((p: { id: string; display_name: string }) => [p.id, { display_name: p.display_name || 'Desconhecido' }])
+      );
+
+      // Map players with their profiles
+      type PlayerWithProfile = { id: string; profile: { display_name: string } };
+      const playerMap = new Map<string, PlayerWithProfile>(
+        playersData?.map(p => [p.id, { 
+          id: p.id, 
+          profile: profileMap.get(p.profile_id) || { display_name: 'Desconhecido' }
+        }]) || []
+      );
 
       // Enrich matches with player data
       const enrichedMatches: MatchWithPlayers[] = (matchesData || []).map(m => ({
