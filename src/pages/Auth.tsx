@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { Trophy, Mail, Lock, User, Loader2 } from 'lucide-react';
+import { Mail, Lock, User, Loader2 } from 'lucide-react';
+import logoFct from '@/assets/logo-fct.png';
 import { useAuth } from '@/contexts/AuthContext';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -82,14 +83,14 @@ export default function Auth() {
       >
         {/* Logo */}
         <div className="flex flex-col items-center mb-8">
-          <motion.div
+          <motion.img
+            src={logoFct}
+            alt="FCT Logo"
             initial={{ scale: 0 }}
             animate={{ scale: 1 }}
             transition={{ delay: 0.2, type: 'spring', stiffness: 200 }}
-            className="h-16 w-16 rounded-2xl gradient-primary flex items-center justify-center mb-4 glow-primary"
-          >
-            <Trophy className="h-9 w-9 text-primary-foreground" />
-          </motion.div>
+            className="h-24 w-24 rounded-2xl object-cover mb-4 glow-primary"
+          />
           <h1 className="text-3xl font-bold text-gradient">FCT</h1>
           <p className="text-muted-foreground mt-2">Sistema de ranking para competições</p>
         </div>
