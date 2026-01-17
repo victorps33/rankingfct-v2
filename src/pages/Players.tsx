@@ -307,7 +307,7 @@ export default function Players() {
         </Card>
       ) : (
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {players.map((player, index) => (
+          {players.filter(p => p.profile).map((player, index) => (
             <motion.div
               key={player.id}
               initial={{ opacity: 0, scale: 0.95 }}
@@ -323,13 +323,13 @@ export default function Players() {
                       </div>
                       <div className="min-w-0">
                         <h3 className="font-semibold truncate group-hover:text-primary transition-colors">
-                          {player.profile.display_name}
+                          {player.profile?.display_name || 'Jogador'}
                         </h3>
                         <div className="flex items-center gap-2 mt-1">
                           <div className="rating-badge bg-secondary">
                             {player.current_rating}
                           </div>
-                          {player.initial_rating !== currentCompetition.initial_rating && (
+                          {player.initial_rating !== currentCompetition?.initial_rating && (
                             <span className="text-xs text-muted-foreground">
                               (início: {player.initial_rating})
                             </span>
