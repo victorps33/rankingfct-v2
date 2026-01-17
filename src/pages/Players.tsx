@@ -40,7 +40,6 @@ export default function Players() {
   
   // Create state
   const [newName, setNewName] = useState('');
-  const [newPhone, setNewPhone] = useState('');
   
   // Common state
   const [initialRating, setInitialRating] = useState(currentCompetition?.initial_rating || 1000);
@@ -102,7 +101,6 @@ export default function Players() {
     setSearchResults([]);
     setSelectedProfile(null);
     setNewName('');
-    setNewPhone('');
     setInitialRating(currentCompetition?.initial_rating || 1000);
     setActiveTab('search');
   };
@@ -122,7 +120,7 @@ export default function Players() {
     if (!newName.trim()) return;
     setSubmitting(true);
     
-    const profile = await createProfile(newName.trim(), newPhone.trim() || undefined);
+    const profile = await createProfile(newName.trim());
     if (profile) {
       await addPlayerToCompetition(profile.id, initialRating);
     }
@@ -263,15 +261,6 @@ export default function Players() {
                     />
                   </div>
 
-                  <div className="space-y-2">
-                    <Label htmlFor="new-phone">Telefone (opcional)</Label>
-                    <Input
-                      id="new-phone"
-                      value={newPhone}
-                      onChange={e => setNewPhone(e.target.value)}
-                      placeholder="(11) 99999-9999"
-                    />
-                  </div>
 
                   <div className="space-y-2">
                     <Label htmlFor="initial-rating-create">Rating Inicial</Label>
