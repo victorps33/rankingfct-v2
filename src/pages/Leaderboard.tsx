@@ -158,7 +158,7 @@ export default function Leaderboard() {
 
                         {/* Rating */}
                         <div className="text-right">
-                          <div className="rating-badge bg-secondary">
+                          <div className="rating-badge bg-rating-badge text-rating-badge-foreground">
                             {player.current_rating}
                           </div>
                         </div>

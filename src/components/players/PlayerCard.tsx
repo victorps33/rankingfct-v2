@@ -111,7 +111,7 @@ export function PlayerCard({
                   >
                     {player.profile?.display_name || 'Jogador'}
                   </Link>
-                  <div className="rating-badge bg-secondary inline-block">
+                  <div className="rating-badge bg-rating-badge text-rating-badge-foreground inline-block">
                     {player.current_rating}
                   </div>
                 </div>

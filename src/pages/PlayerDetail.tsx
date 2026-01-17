@@ -80,7 +80,7 @@ export default function PlayerDetail() {
                 <h1 className="text-3xl font-bold">{player.profile?.display_name || 'Jogador'}</h1>
               </div>
               <div className="text-center sm:text-right">
-                <div className="rating-badge bg-primary text-primary-foreground text-2xl px-6 py-2">
+                <div className="rating-badge bg-primary text-primary-foreground text-2xl px-6 py-2 shadow-md">
                   {player.current_rating}
                 </div>
                 <p className="text-sm text-muted-foreground mt-2">Rating Atual</p>

@@ -76,6 +76,10 @@ export default {
         gold: "hsl(var(--gold))",
         silver: "hsl(var(--silver))",
         bronze: "hsl(var(--bronze))",
+        "rating-badge": {
+          DEFAULT: "hsl(var(--rating-badge))",
+          foreground: "hsl(var(--rating-badge-foreground))",
+        },
       },
       borderRadius: {
         lg: "var(--radius)",
