@@ -1,53 +1,104 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { motion } from 'framer-motion';
-import { Users, Plus, Edit2, Trash2, User } from 'lucide-react';
-import { usePlayers, Player } from '@/hooks/usePlayers';
+import { Users, Plus, Search, User, Trash2, UserPlus } from 'lucide-react';
+import { useCompetitionPlayers, GlobalProfile, CompetitionPlayerWithProfile } from '@/hooks/useCompetitionPlayers';
 import { useCompetition } from '@/contexts/CompetitionContext';
+import { useCompetitionMembers } from '@/hooks/useCompetitionMembers';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogFooter } from '@/components/ui/dialog';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Link } from 'react-router-dom';
 
 export default function Players() {
   const { currentCompetition } = useCompetition();
-  const { players, loading, createPlayer, updatePlayer, deletePlayer } = usePlayers();
+  const { 
+    players, 
+    loading, 
+    searchProfiles, 
+    createProfile, 
+    addPlayerToCompetition, 
+    removePlayerFromCompetition 
+  } = useCompetitionPlayers();
+  const { isAdmin } = useCompetitionMembers();
   
   const [dialogOpen, setDialogOpen] = useState(false);
-  const [editingPlayer, setEditingPlayer] = useState<Player | null>(null);
-  const [name, setName] = useState('');
-  const [nickname, setNickname] = useState('');
+  const [activeTab, setActiveTab] = useState<'search' | 'create'>('search');
+  
+  // Search state
+  const [searchQuery, setSearchQuery] = useState('');
+  const [searchResults, setSearchResults] = useState<GlobalProfile[]>([]);
+  const [searching, setSearching] = useState(false);
+  const [selectedProfile, setSelectedProfile] = useState<GlobalProfile | null>(null);
+  
+  // Create state
+  const [newName, setNewName] = useState('');
+  const [newPhone, setNewPhone] = useState('');
+  
+  // Common state
+  const [initialRating, setInitialRating] = useState(currentCompetition?.initial_rating || 1000);
   const [submitting, setSubmitting] = useState(false);
 
-  const resetForm = () => {
-    setName('');
-    setNickname('');
-    setEditingPlayer(null);
-  };
+  // Update initial rating when competition changes
+  useEffect(() => {
+    if (currentCompetition) {
+      setInitialRating(currentCompetition.initial_rating);
+    }
+  }, [currentCompetition]);
 
-  const openEdit = (player: Player) => {
-    setEditingPlayer(player);
-    setName(player.name);
-    setNickname(player.nickname || '');
-    setDialogOpen(true);
-  };
-
-  const handleSubmit = async () => {
-    if (!name.trim()) return;
-    setSubmitting(true);
-
-    if (editingPlayer) {
-      await updatePlayer(editingPlayer.id, {
-        name: name.trim(),
-        nickname: nickname.trim() || null,
-      });
-    } else {
-      await createPlayer(name.trim(), nickname.trim());
+  // Search profiles with debounce
+  useEffect(() => {
+    if (activeTab !== 'search' || !searchQuery.trim()) {
+      setSearchResults([]);
+      return;
     }
 
+    const timer = setTimeout(async () => {
+      setSearching(true);
+      const results = await searchProfiles(searchQuery);
+      // Filter out profiles already in competition
+      const existingProfileIds = new Set(players.map(p => p.profile_id));
+      setSearchResults(results.filter(r => !existingProfileIds.has(r.id)));
+      setSearching(false);
+    }, 300);
+
+    return () => clearTimeout(timer);
+  }, [searchQuery, activeTab, players, searchProfiles]);
+
+  const resetForm = () => {
+    setSearchQuery('');
+    setSearchResults([]);
+    setSelectedProfile(null);
+    setNewName('');
+    setNewPhone('');
+    setInitialRating(currentCompetition?.initial_rating || 1000);
+    setActiveTab('search');
+  };
+
+  const handleAddExistingProfile = async () => {
+    if (!selectedProfile) return;
+    setSubmitting(true);
+    
+    await addPlayerToCompetition(selectedProfile.id, initialRating);
+    
+    resetForm();
+    setDialogOpen(false);
+    setSubmitting(false);
+  };
+
+  const handleCreateAndAdd = async () => {
+    if (!newName.trim()) return;
+    setSubmitting(true);
+    
+    const profile = await createProfile(newName.trim(), newPhone.trim() || undefined);
+    if (profile) {
+      await addPlayerToCompetition(profile.id, initialRating);
+    }
+    
     resetForm();
     setDialogOpen(false);
     setSubmitting(false);
@@ -85,68 +136,155 @@ export default function Players() {
             <Users className="h-8 w-8 text-primary" />
             Jogadores
           </h1>
-          <p className="text-muted-foreground mt-1">{players.length} jogadores cadastrados</p>
+          <p className="text-muted-foreground mt-1">{players.length} jogadores na competição</p>
         </div>
 
-        <Dialog open={dialogOpen} onOpenChange={(open) => {
-          setDialogOpen(open);
-          if (!open) resetForm();
-        }}>
-          <DialogTrigger asChild>
-            <Button className="glow-primary gap-2">
-              <Plus className="h-4 w-4" />
-              Novo Jogador
-            </Button>
-          </DialogTrigger>
-          <DialogContent className="glass">
-            <DialogHeader>
-              <DialogTitle>
-                {editingPlayer ? 'Editar Jogador' : 'Novo Jogador'}
-              </DialogTitle>
-            </DialogHeader>
-
-            <div className="space-y-4 py-4">
-              <div className="space-y-2">
-                <Label htmlFor="player-name">Nome *</Label>
-                <Input
-                  id="player-name"
-                  value={name}
-                  onChange={e => setName(e.target.value)}
-                  placeholder="Nome do jogador"
-                />
-              </div>
-
-              <div className="space-y-2">
-                <Label htmlFor="player-nickname">Apelido (opcional)</Label>
-                <Input
-                  id="player-nickname"
-                  value={nickname}
-                  onChange={e => setNickname(e.target.value)}
-                  placeholder="Apelido"
-                />
-              </div>
-
-              {!editingPlayer && (
-                <p className="text-sm text-muted-foreground">
-                  Rating inicial: {currentCompetition.initial_rating}
-                </p>
-              )}
-            </div>
-
-            <DialogFooter>
-              <Button variant="ghost" onClick={() => setDialogOpen(false)}>
-                Cancelar
+        {isAdmin && (
+          <Dialog open={dialogOpen} onOpenChange={(open) => {
+            setDialogOpen(open);
+            if (!open) resetForm();
+          }}>
+            <DialogTrigger asChild>
+              <Button className="glow-primary gap-2">
+                <Plus className="h-4 w-4" />
+                Adicionar Jogador
               </Button>
-              <Button
-                onClick={handleSubmit}
-                disabled={!name.trim() || submitting}
-                className="glow-primary"
-              >
-                {editingPlayer ? 'Salvar' : 'Adicionar'}
-              </Button>
-            </DialogFooter>
-          </DialogContent>
-        </Dialog>
+            </DialogTrigger>
+            <DialogContent className="glass max-w-md">
+              <DialogHeader>
+                <DialogTitle>Adicionar Jogador</DialogTitle>
+              </DialogHeader>
+
+              <Tabs value={activeTab} onValueChange={(v) => setActiveTab(v as 'search' | 'create')}>
+                <TabsList className="grid w-full grid-cols-2">
+                  <TabsTrigger value="search" className="gap-2">
+                    <Search className="h-4 w-4" />
+                    Buscar Existente
+                  </TabsTrigger>
+                  <TabsTrigger value="create" className="gap-2">
+                    <UserPlus className="h-4 w-4" />
+                    Criar Novo
+                  </TabsTrigger>
+                </TabsList>
+
+                <TabsContent value="search" className="space-y-4 mt-4">
+                  <div className="space-y-2">
+                    <Label htmlFor="search-profile">Buscar por nome</Label>
+                    <Input
+                      id="search-profile"
+                      value={searchQuery}
+                      onChange={e => setSearchQuery(e.target.value)}
+                      placeholder="Digite o nome do jogador..."
+                    />
+                  </div>
+
+                  {searching && (
+                    <div className="text-sm text-muted-foreground text-center py-4">
+                      Buscando...
+                    </div>
+                  )}
+
+                  {!searching && searchQuery && searchResults.length === 0 && (
+                    <div className="text-sm text-muted-foreground text-center py-4">
+                      Nenhum perfil encontrado. Tente criar um novo.
+                    </div>
+                  )}
+
+                  {searchResults.length > 0 && (
+                    <div className="space-y-2 max-h-48 overflow-y-auto">
+                      {searchResults.map(profile => (
+                        <div
+                          key={profile.id}
+                          onClick={() => setSelectedProfile(profile)}
+                          className={`p-3 rounded-lg cursor-pointer transition-colors ${
+                            selectedProfile?.id === profile.id
+                              ? 'bg-primary/20 border border-primary'
+                              : 'bg-secondary/50 hover:bg-secondary'
+                          }`}
+                        >
+                          <p className="font-medium">{profile.display_name}</p>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+
+                  {selectedProfile && (
+                    <div className="space-y-2 pt-2 border-t">
+                      <Label htmlFor="initial-rating-search">Rating Inicial</Label>
+                      <Input
+                        id="initial-rating-search"
+                        type="number"
+                        value={initialRating}
+                        onChange={e => setInitialRating(parseInt(e.target.value) || 1000)}
+                      />
+                      <p className="text-xs text-muted-foreground">
+                        Padrão da competição: {currentCompetition.initial_rating}
+                      </p>
+                    </div>
+                  )}
+                </TabsContent>
+
+                <TabsContent value="create" className="space-y-4 mt-4">
+                  <div className="space-y-2">
+                    <Label htmlFor="new-name">Nome *</Label>
+                    <Input
+                      id="new-name"
+                      value={newName}
+                      onChange={e => setNewName(e.target.value)}
+                      placeholder="Nome do jogador"
+                    />
+                  </div>
+
+                  <div className="space-y-2">
+                    <Label htmlFor="new-phone">Telefone (opcional)</Label>
+                    <Input
+                      id="new-phone"
+                      value={newPhone}
+                      onChange={e => setNewPhone(e.target.value)}
+                      placeholder="(11) 99999-9999"
+                    />
+                  </div>
+
+                  <div className="space-y-2">
+                    <Label htmlFor="initial-rating-create">Rating Inicial</Label>
+                    <Input
+                      id="initial-rating-create"
+                      type="number"
+                      value={initialRating}
+                      onChange={e => setInitialRating(parseInt(e.target.value) || 1000)}
+                    />
+                    <p className="text-xs text-muted-foreground">
+                      Padrão da competição: {currentCompetition.initial_rating}
+                    </p>
+                  </div>
+                </TabsContent>
+              </Tabs>
+
+              <DialogFooter className="mt-4">
+                <Button variant="ghost" onClick={() => setDialogOpen(false)}>
+                  Cancelar
+                </Button>
+                {activeTab === 'search' ? (
+                  <Button
+                    onClick={handleAddExistingProfile}
+                    disabled={!selectedProfile || submitting}
+                    className="glow-primary"
+                  >
+                    Adicionar
+                  </Button>
+                ) : (
+                  <Button
+                    onClick={handleCreateAndAdd}
+                    disabled={!newName.trim() || submitting}
+                    className="glow-primary"
+                  >
+                    Criar e Adicionar
+                  </Button>
+                )}
+              </DialogFooter>
+            </DialogContent>
+          </Dialog>
+        )}
       </div>
 
       {/* Players Grid */}
@@ -154,14 +292,16 @@ export default function Players() {
         <Card className="glass">
           <CardContent className="flex flex-col items-center justify-center py-12">
             <Users className="h-12 w-12 text-muted-foreground mb-4" />
-            <p className="text-muted-foreground">Nenhum jogador cadastrado</p>
-            <Button
-              onClick={() => setDialogOpen(true)}
-              variant="outline"
-              className="mt-4"
-            >
-              Adicionar Primeiro Jogador
-            </Button>
+            <p className="text-muted-foreground">Nenhum jogador na competição</p>
+            {isAdmin && (
+              <Button
+                onClick={() => setDialogOpen(true)}
+                variant="outline"
+                className="mt-4"
+              >
+                Adicionar Primeiro Jogador
+              </Button>
+            )}
           </CardContent>
         </Card>
       ) : (
@@ -182,58 +322,54 @@ export default function Players() {
                       </div>
                       <div className="min-w-0">
                         <h3 className="font-semibold truncate group-hover:text-primary transition-colors">
-                          {player.name}
+                          {player.profile.display_name}
                         </h3>
-                        {player.nickname && (
-                          <p className="text-sm text-muted-foreground truncate">
-                            {player.nickname}
-                          </p>
-                        )}
-                        <div className="rating-badge bg-secondary inline-block mt-1">
-                          {player.current_rating}
+                        <div className="flex items-center gap-2 mt-1">
+                          <div className="rating-badge bg-secondary">
+                            {player.current_rating}
+                          </div>
+                          {player.initial_rating !== currentCompetition.initial_rating && (
+                            <span className="text-xs text-muted-foreground">
+                              (início: {player.initial_rating})
+                            </span>
+                          )}
                         </div>
                       </div>
                     </Link>
 
-                    <div className="flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        onClick={() => openEdit(player)}
-                      >
-                        <Edit2 className="h-4 w-4" />
-                      </Button>
-                      
-                      <AlertDialog>
-                        <AlertDialogTrigger asChild>
-                          <Button
-                            variant="ghost"
-                            size="icon"
-                            className="text-muted-foreground hover:text-destructive"
-                          >
-                            <Trash2 className="h-4 w-4" />
-                          </Button>
-                        </AlertDialogTrigger>
-                        <AlertDialogContent className="glass">
-                          <AlertDialogHeader>
-                            <AlertDialogTitle>Remover jogador?</AlertDialogTitle>
-                            <AlertDialogDescription>
-                              O jogador e todas as suas partidas serão removidos.
-                              Esta ação não pode ser desfeita.
-                            </AlertDialogDescription>
-                          </AlertDialogHeader>
-                          <AlertDialogFooter>
-                            <AlertDialogCancel>Cancelar</AlertDialogCancel>
-                            <AlertDialogAction
-                              onClick={() => deletePlayer(player.id)}
-                              className="bg-destructive text-destructive-foreground"
+                    {isAdmin && (
+                      <div className="flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                        <AlertDialog>
+                          <AlertDialogTrigger asChild>
+                            <Button
+                              variant="ghost"
+                              size="icon"
+                              className="text-muted-foreground hover:text-destructive"
                             >
-                              Remover
-                            </AlertDialogAction>
-                          </AlertDialogFooter>
-                        </AlertDialogContent>
-                      </AlertDialog>
-                    </div>
+                              <Trash2 className="h-4 w-4" />
+                            </Button>
+                          </AlertDialogTrigger>
+                          <AlertDialogContent className="glass">
+                            <AlertDialogHeader>
+                              <AlertDialogTitle>Remover jogador?</AlertDialogTitle>
+                              <AlertDialogDescription>
+                                O jogador será removido da competição.
+                                O perfil global será mantido.
+                              </AlertDialogDescription>
+                            </AlertDialogHeader>
+                            <AlertDialogFooter>
+                              <AlertDialogCancel>Cancelar</AlertDialogCancel>
+                              <AlertDialogAction
+                                onClick={() => removePlayerFromCompetition(player.id)}
+                                className="bg-destructive text-destructive-foreground"
+                              >
+                                Remover
+                              </AlertDialogAction>
+                            </AlertDialogFooter>
+                          </AlertDialogContent>
+                        </AlertDialog>
+                      </div>
+                    )}
                   </div>
                 </CardContent>
               </Card>
