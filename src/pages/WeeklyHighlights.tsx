@@ -384,7 +384,7 @@ export default function WeeklyHighlights() {
           <Card className="bg-card border h-full">
             <CardHeader className="pb-3">
               <CardTitle className="flex items-center gap-2 text-lg">
-                <Clock className="h-5 w-5 text-muted-foreground" />
+                <Clock className="h-5 w-5 text-loss" />
                 Há Mais Tempo Sem Jogar
               </CardTitle>
             </CardHeader>
@@ -409,11 +409,11 @@ export default function WeeklyHighlights() {
                         <div className={cn(
                           "flex items-center gap-3 p-3 rounded-lg transition-colors",
                           "hover:bg-secondary/50",
-                          index === 0 && "bg-muted/50 border border-muted-foreground/20"
+                          index === 0 && "bg-loss/10 border border-loss/20"
                         )}>
                           <div className={cn(
                             "h-8 w-8 rounded-full flex items-center justify-center font-bold text-sm",
-                            index === 0 ? "bg-muted-foreground text-white" : "bg-muted text-muted-foreground"
+                            index === 0 ? "bg-loss text-white" : "bg-muted text-muted-foreground"
                           )}>
                             {index + 1}
                           </div>
@@ -423,7 +423,7 @@ export default function WeeklyHighlights() {
                               {player.lastMatchDate?.toLocaleDateString('pt-BR')}
                             </p>
                           </div>
-                          <div className="flex items-center gap-1 font-bold text-muted-foreground">
+                          <div className="flex items-center gap-1 font-bold text-loss">
                             <Clock className="h-4 w-4" />
                             {daysSinceLastMatch}d
                           </div>
