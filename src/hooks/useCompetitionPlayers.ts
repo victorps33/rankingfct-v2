@@ -66,16 +66,26 @@ export function useCompetitionPlayers() {
     if (!query.trim()) return [];
 
     try {
-      // Only select non-sensitive fields - exclude phone for privacy
-      const { data, error } = await supabase
-        .from('global_profiles')
+      // Query the secure public view that excludes phone numbers
+      // The view global_profiles_public provides database-level protection
+      // We use type assertion since the view isn't in auto-generated types
+      const { data, error } = await (supabase
+        .from('global_profiles_public') as any)
         .select('id, user_id, display_name, created_at')
         .ilike('display_name', `%${query}%`)
         .limit(10);
 
       if (error) throw error;
-      // Return with phone as null since we don't fetch it for privacy
-      return (data || []).map(p => ({ ...p, phone: null })) as GlobalProfile[];
+      
+      // Return with phone as null since the view doesn't include it
+      const results = (data || []) as Array<{ id: string; user_id: string | null; display_name: string; created_at: string }>;
+      return results.map(p => ({ 
+        id: p.id,
+        user_id: p.user_id,
+        display_name: p.display_name,
+        created_at: p.created_at,
+        phone: null 
+      }));
     } catch (error) {
       console.error('Error searching profiles:', error);
       return [];
