@@ -71,9 +71,13 @@ export function PlayerCard({
                   <User className="h-6 w-6 text-muted-foreground" />
                 </div>
                 <div className="min-w-0 flex-1">
-                  <h3 className="font-semibold truncate hover:text-primary transition-colors">
+                  <Link 
+                    to={`/players/${player.id}`}
+                    onClick={(e) => e.stopPropagation()}
+                    className="font-semibold truncate hover:text-primary transition-colors block"
+                  >
                     {player.profile?.display_name || 'Jogador'}
-                  </h3>
+                  </Link>
                   <div className="rating-badge bg-secondary inline-block">
                     {player.current_rating}
                   </div>
