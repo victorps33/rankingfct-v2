@@ -3,8 +3,8 @@ import { motion } from 'framer-motion';
 import { ArrowLeft, User, TrendingUp, Trophy, Swords } from 'lucide-react';
 import { format } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
-import { usePlayers } from '@/hooks/usePlayers';
-import { useMatches } from '@/hooks/useMatches';
+import { useCompetitionPlayers } from '@/hooks/useCompetitionPlayers';
+import { useNewMatches } from '@/hooks/useNewMatches';
 import { useCompetition } from '@/contexts/CompetitionContext';
 import { getMatchResult, formatDelta } from '@/lib/elo';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -16,13 +16,13 @@ import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContai
 export default function PlayerDetail() {
   const { id } = useParams<{ id: string }>();
   const { currentCompetition } = useCompetition();
-  const { players, loading: playersLoading } = usePlayers();
-  const { getPlayerMatches, getPlayerStats, getPlayerRatingHistory, loading: matchesLoading } = useMatches();
+  const { players, loading: playersLoading } = useCompetitionPlayers();
+  const { getPlayerMatches, getPlayerStats, getPlayerRatingHistory, loading: matchesLoading } = useNewMatches();
 
   const player = players.find(p => p.id === id);
   const matches = id ? getPlayerMatches(id) : [];
   const stats = id ? getPlayerStats(id) : { wins: 0, losses: 0, draws: 0, games: 0 };
-  const ratingHistory = id ? getPlayerRatingHistory(id) : [];
+  const ratingHistory = id && player ? getPlayerRatingHistory(id, player.initial_rating) : [];
 
   const loading = playersLoading || matchesLoading;
 
@@ -51,17 +51,9 @@ export default function PlayerDetail() {
   const winRate = stats.games > 0 ? ((stats.wins / stats.games) * 100).toFixed(1) : '0';
 
   const chartData = ratingHistory.map(h => ({
-    date: format(new Date(h.date), 'dd/MM'),
+    date: h.date === 'Início' ? 'Início' : format(new Date(h.date), 'dd/MM'),
     rating: h.rating,
   }));
-
-  // Add initial rating at start if we have history
-  if (chartData.length > 0 && currentCompetition) {
-    chartData.unshift({
-      date: 'Início',
-      rating: currentCompetition.initial_rating,
-    });
-  }
 
   return (
     <div className="space-y-6">
@@ -85,10 +77,7 @@ export default function PlayerDetail() {
                 <User className="h-10 w-10 text-muted-foreground" />
               </div>
               <div className="flex-1">
-                <h1 className="text-3xl font-bold">{player.name}</h1>
-                {player.nickname && (
-                  <p className="text-lg text-muted-foreground">{player.nickname}</p>
-                )}
+                <h1 className="text-3xl font-bold">{player.profile?.display_name || 'Jogador'}</h1>
               </div>
               <div className="text-center sm:text-right">
                 <div className="rating-badge bg-primary text-primary-foreground text-2xl px-6 py-2">
@@ -253,7 +242,7 @@ export default function PlayerDetail() {
                     >
                       <div className="flex-1">
                         <div className="flex items-center gap-2">
-                          <span className="font-medium">vs {opponent.name}</span>
+                          <span className="font-medium">vs {opponent.profile?.display_name || 'Jogador'}</span>
                           <span className={cn('text-sm font-semibold', formattedDelta.colorClass)}>
                             ({formattedDelta.text})
                           </span>

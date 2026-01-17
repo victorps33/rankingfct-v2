@@ -1,7 +1,6 @@
 import { useState, useEffect, useMemo } from 'react';
-import { motion } from 'framer-motion';
-import { Users, Plus, Search, User, Trash2, UserPlus, TrendingUp, Swords } from 'lucide-react';
-import { useCompetitionPlayers, GlobalProfile, CompetitionPlayerWithProfile } from '@/hooks/useCompetitionPlayers';
+import { Users, Plus, Search, UserPlus } from 'lucide-react';
+import { useCompetitionPlayers, GlobalProfile } from '@/hooks/useCompetitionPlayers';
 import { useNewMatches } from '@/hooks/useNewMatches';
 import { useCompetition } from '@/contexts/CompetitionContext';
 import { useCompetitionMembers } from '@/hooks/useCompetitionMembers';
@@ -10,11 +9,10 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogFooter } from '@/components/ui/dialog';
-import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Skeleton } from '@/components/ui/skeleton';
-import { Link } from 'react-router-dom';
 import { cn } from '@/lib/utils';
+import { PlayerCard } from '@/components/players/PlayerCard';
 
 export default function Players() {
   const { currentCompetition } = useCompetition();
@@ -326,115 +324,19 @@ export default function Players() {
           {players.filter(p => p.profile).map((player, index) => {
             const stats = getPlayerStats(player.id);
             const mostPlayed = getMostPlayedOpponent(player.id);
-            const winRate = stats.games > 0 
-              ? Math.round((stats.wins / stats.games) * 100) 
-              : 0;
+            const playerMatches = getPlayerMatches(player.id);
 
             return (
-              <motion.div
+              <PlayerCard
                 key={player.id}
-                initial={{ opacity: 0, scale: 0.95 }}
-                animate={{ opacity: 1, scale: 1 }}
-                transition={{ delay: index * 0.05 }}
-              >
-                <Card className="glass hover:border-primary/50 transition-all group">
-                  <CardContent className="p-4">
-                    <div className="flex items-start justify-between mb-3">
-                      <Link to={`/players/${player.id}`} className="flex items-center gap-3 flex-1">
-                        <div className="h-12 w-12 rounded-xl bg-secondary flex items-center justify-center">
-                          <User className="h-6 w-6 text-muted-foreground" />
-                        </div>
-                        <div className="min-w-0">
-                          <h3 className="font-semibold truncate group-hover:text-primary transition-colors">
-                            {player.profile?.display_name || 'Jogador'}
-                          </h3>
-                          <div className="rating-badge bg-secondary inline-block">
-                            {player.current_rating}
-                          </div>
-                        </div>
-                      </Link>
-
-                      {isAdmin && (
-                        <div className="flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
-                          <AlertDialog>
-                            <AlertDialogTrigger asChild>
-                              <Button
-                                variant="ghost"
-                                size="icon"
-                                className="text-muted-foreground hover:text-destructive"
-                              >
-                                <Trash2 className="h-4 w-4" />
-                              </Button>
-                            </AlertDialogTrigger>
-                            <AlertDialogContent className="glass">
-                              <AlertDialogHeader>
-                                <AlertDialogTitle>Remover jogador?</AlertDialogTitle>
-                                <AlertDialogDescription>
-                                  O jogador será removido da competição.
-                                  O perfil global será mantido.
-                                </AlertDialogDescription>
-                              </AlertDialogHeader>
-                              <AlertDialogFooter>
-                                <AlertDialogCancel>Cancelar</AlertDialogCancel>
-                                <AlertDialogAction
-                                  onClick={() => removePlayerFromCompetition(player.id)}
-                                  className="bg-destructive text-destructive-foreground"
-                                >
-                                  Remover
-                                </AlertDialogAction>
-                              </AlertDialogFooter>
-                            </AlertDialogContent>
-                          </AlertDialog>
-                        </div>
-                      )}
-                    </div>
-
-                    {/* Stats */}
-                    <div className="pt-3 border-t border-border/50 space-y-2">
-                      <div className="flex items-center justify-between text-sm">
-                        <span className="text-muted-foreground flex items-center gap-1">
-                          <Swords className="h-3.5 w-3.5" />
-                          Jogos
-                        </span>
-                        <span className="font-medium">{stats.games}</span>
-                      </div>
-                      
-                      <div className="flex items-center justify-between text-sm">
-                        <span className="text-muted-foreground">V/D/E</span>
-                        <div className="flex gap-2">
-                          <span className="text-win font-medium">{stats.wins}</span>
-                          <span className="text-muted-foreground">/</span>
-                          <span className="text-loss font-medium">{stats.losses}</span>
-                          <span className="text-muted-foreground">/</span>
-                          <span className="text-draw font-medium">{stats.draws}</span>
-                        </div>
-                      </div>
-                      
-                      <div className="flex items-center justify-between text-sm">
-                        <span className="text-muted-foreground flex items-center gap-1">
-                          <TrendingUp className="h-3.5 w-3.5" />
-                          Taxa de vitória
-                        </span>
-                        <span className={cn(
-                          "font-medium",
-                          winRate >= 50 ? "text-win" : winRate > 0 ? "text-loss" : "text-muted-foreground"
-                        )}>
-                          {winRate}%
-                        </span>
-                      </div>
-
-                      {mostPlayed && (
-                        <div className="flex items-center justify-between text-sm">
-                          <span className="text-muted-foreground">Mais jogado</span>
-                          <span className="font-medium truncate max-w-[120px]">
-                            {mostPlayed.name} ({mostPlayed.count}x)
-                          </span>
-                        </div>
-                      )}
-                    </div>
-                  </CardContent>
-                </Card>
-              </motion.div>
+                player={player}
+                stats={stats}
+                mostPlayed={mostPlayed}
+                playerMatches={playerMatches}
+                index={index}
+                isAdmin={isAdmin}
+                onRemove={removePlayerFromCompetition}
+              />
             );
           })}
         </div>
