@@ -23,7 +23,8 @@ export default function Players() {
     createProfile, 
     addPlayerToCompetition, 
     removePlayerFromCompetition,
-    updateProfile 
+    updateProfile,
+    updatePlayerRating
   } = useCompetitionPlayers();
   const { matches, getPlayerStats, getPlayerMatches } = useNewMatches();
   const { isAdmin } = useCompetitionMembers();
@@ -338,6 +339,7 @@ export default function Players() {
                 isAdmin={isAdmin}
                 onRemove={removePlayerFromCompetition}
                 onUpdateProfile={updateProfile}
+                onUpdateRating={updatePlayerRating}
               />
             );
           })}

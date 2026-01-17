@@ -181,7 +181,7 @@ export function useCompetitionPlayers() {
     }
   };
 
-  const updatePlayerRating = async (playerId: string, newRating: number) => {
+  const updatePlayerRating = async (playerId: string, newRating: number): Promise<boolean> => {
     try {
       const { error } = await supabase
         .from('competition_players')
@@ -194,8 +194,11 @@ export function useCompetitionPlayers() {
         prev.map(p => (p.id === playerId ? { ...p, current_rating: newRating } : p))
           .sort((a, b) => b.current_rating - a.current_rating)
       );
+      return true;
     } catch (error: any) {
       console.error('Error updating rating:', error);
+      toast.error('Erro ao atualizar rating: ' + error.message);
+      return false;
     }
   };
 

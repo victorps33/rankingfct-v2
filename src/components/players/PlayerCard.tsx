@@ -36,6 +36,7 @@ interface PlayerCardProps {
   isAdmin: boolean;
   onRemove: (playerId: string) => void;
   onUpdateProfile?: (profileId: string, displayName: string) => Promise<boolean>;
+  onUpdateRating?: (playerId: string, newRating: number) => Promise<boolean>;
 }
 
 export function PlayerCard({
@@ -47,20 +48,34 @@ export function PlayerCard({
   isAdmin,
   onRemove,
   onUpdateProfile,
+  onUpdateRating,
 }: PlayerCardProps) {
   const [isExpanded, setIsExpanded] = useState(false);
   const [editDialogOpen, setEditDialogOpen] = useState(false);
   const [editName, setEditName] = useState(player.profile?.display_name || '');
+  const [editRating, setEditRating] = useState(player.current_rating);
   const [saving, setSaving] = useState(false);
   
   const winRate = stats.games > 0 
     ? Math.round((stats.wins / stats.games) * 100) 
     : 0;
 
-  const handleSaveProfile = async () => {
-    if (!editName.trim() || !onUpdateProfile) return;
+  const handleSavePlayer = async () => {
+    if (!editName.trim()) return;
     setSaving(true);
-    const success = await onUpdateProfile(player.profile_id, editName.trim());
+    
+    let success = true;
+    
+    // Update profile name if changed
+    if (onUpdateProfile && editName.trim() !== player.profile?.display_name) {
+      success = await onUpdateProfile(player.profile_id, editName.trim());
+    }
+    
+    // Update rating if changed
+    if (success && onUpdateRating && editRating !== player.current_rating) {
+      success = await onUpdateRating(player.id, editRating);
+    }
+    
     setSaving(false);
     if (success) {
       setEditDialogOpen(false);
@@ -119,6 +134,7 @@ export function PlayerCard({
                     className="text-muted-foreground hover:text-primary"
                     onClick={() => {
                       setEditName(player.profile?.display_name || '');
+                      setEditRating(player.current_rating);
                       setEditDialogOpen(true);
                     }}
                   >
@@ -252,7 +268,7 @@ export function PlayerCard({
       <Dialog open={editDialogOpen} onOpenChange={setEditDialogOpen}>
         <DialogContent className="glass max-w-sm">
           <DialogHeader>
-            <DialogTitle>Editar Perfil</DialogTitle>
+            <DialogTitle>Editar Jogador</DialogTitle>
           </DialogHeader>
           <div className="space-y-4 py-4">
             <div className="space-y-2">
@@ -264,13 +280,25 @@ export function PlayerCard({
                 placeholder="Nome do jogador"
               />
             </div>
+            <div className="space-y-2">
+              <Label htmlFor="edit-rating">Rating Atual</Label>
+              <Input
+                id="edit-rating"
+                type="number"
+                value={editRating}
+                onChange={(e) => setEditRating(parseInt(e.target.value) || 0)}
+              />
+              <p className="text-xs text-muted-foreground">
+                Rating inicial: {player.initial_rating}
+              </p>
+            </div>
           </div>
           <DialogFooter>
             <Button variant="ghost" onClick={() => setEditDialogOpen(false)}>
               Cancelar
             </Button>
             <Button 
-              onClick={handleSaveProfile}
+              onClick={handleSavePlayer}
               disabled={!editName.trim() || saving}
               className="glow-primary"
             >
