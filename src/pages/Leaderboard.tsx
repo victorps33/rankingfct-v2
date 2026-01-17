@@ -1,17 +1,17 @@
 import { motion } from 'framer-motion';
-import { Trophy, Medal, TrendingUp, Minus, Crown } from 'lucide-react';
-import { usePlayers } from '@/hooks/usePlayers';
-import { useMatches } from '@/hooks/useMatches';
+import { Trophy, Medal, Crown } from 'lucide-react';
+import { useCompetitionPlayers } from '@/hooks/useCompetitionPlayers';
+import { useNewMatches } from '@/hooks/useNewMatches';
 import { useCompetition } from '@/contexts/CompetitionContext';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { cn } from '@/lib/utils';
 import { Link } from 'react-router-dom';
 
 export default function Leaderboard() {
   const { currentCompetition } = useCompetition();
-  const { players, loading: playersLoading } = usePlayers();
-  const { getPlayerStats } = useMatches();
+  const { players, loading: playersLoading } = useCompetitionPlayers();
+  const { getPlayerStats } = useNewMatches();
 
   if (!currentCompetition) {
     return (
@@ -143,13 +143,8 @@ export default function Leaderboard() {
                         <div className="flex-1 min-w-0">
                           <div className="flex items-center gap-2">
                             <h3 className="font-semibold text-lg truncate group-hover:text-primary transition-colors">
-                              {player.name}
+                              {player.profile?.display_name || 'Jogador'}
                             </h3>
-                            {player.nickname && (
-                              <span className="text-sm text-muted-foreground">
-                                ({player.nickname})
-                              </span>
-                            )}
                           </div>
                           <div className="flex items-center gap-4 text-sm text-muted-foreground mt-1">
                             <span>{stats.games} jogos</span>

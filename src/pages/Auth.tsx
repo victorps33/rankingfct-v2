@@ -90,8 +90,8 @@ export default function Auth() {
           >
             <Trophy className="h-9 w-9 text-primary-foreground" />
           </motion.div>
-          <h1 className="text-3xl font-bold text-gradient">ELO Rank</h1>
-          <p className="text-muted-foreground mt-2">Sistema de ranking para competições 1v1</p>
+          <h1 className="text-3xl font-bold text-gradient">FCT</h1>
+          <p className="text-muted-foreground mt-2">Sistema de ranking para competições</p>
         </div>
 
         {/* Auth Card */}

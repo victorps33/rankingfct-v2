@@ -3,13 +3,13 @@ import { motion } from 'framer-motion';
 import { Swords, Plus, Calendar, Trash2, ArrowRightLeft } from 'lucide-react';
 import { format } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
-import { useMatches, MatchWithPlayers } from '@/hooks/useMatches';
-import { usePlayers } from '@/hooks/usePlayers';
+import { useNewMatches, MatchWithPlayers } from '@/hooks/useNewMatches';
+import { useCompetitionPlayers } from '@/hooks/useCompetitionPlayers';
 import { useCompetition } from '@/contexts/CompetitionContext';
-import { getMatchResult, formatDelta, ALLOWED_SCORES } from '@/lib/elo';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { useCompetitionMembers } from '@/hooks/useCompetitionMembers';
+import { getMatchResult, formatDelta } from '@/lib/elo';
+import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -21,8 +21,9 @@ import { Link } from 'react-router-dom';
 
 export default function Matches() {
   const { currentCompetition } = useCompetition();
-  const { players, loading: playersLoading } = usePlayers();
-  const { matches, loading: matchesLoading, createMatch, deleteMatch } = useMatches();
+  const { players, loading: playersLoading } = useCompetitionPlayers();
+  const { matches, loading: matchesLoading, createMatch, deleteMatch } = useNewMatches();
+  const { isAdmin } = useCompetitionMembers();
   
   const [dialogOpen, setDialogOpen] = useState(false);
   const [playerAId, setPlayerAId] = useState('');
@@ -119,7 +120,7 @@ export default function Matches() {
                     <SelectContent>
                       {players.filter(p => p.id !== playerBId).map(player => (
                         <SelectItem key={player.id} value={player.id}>
-                          {player.name}
+                          {player.profile?.display_name || 'Jogador'}
                         </SelectItem>
                       ))}
                     </SelectContent>
@@ -139,7 +140,7 @@ export default function Matches() {
                     <SelectContent>
                       {players.filter(p => p.id !== playerAId).map(player => (
                         <SelectItem key={player.id} value={player.id}>
-                          {player.name}
+                          {player.profile?.display_name || 'Jogador'}
                         </SelectItem>
                       ))}
                     </SelectContent>
@@ -218,7 +219,7 @@ export default function Matches() {
               <SelectItem value="all">Todos</SelectItem>
               {players.map(player => (
                 <SelectItem key={player.id} value={player.id}>
-                  {player.name}
+                  {player.profile?.display_name || 'Jogador'}
                 </SelectItem>
               ))}
             </SelectContent>
@@ -247,7 +248,7 @@ export default function Matches() {
       ) : (
         <div className="space-y-3">
           {filteredMatches.map((match, index) => (
-            <MatchCard key={match.id} match={match} index={index} onDelete={deleteMatch} />
+            <MatchCard key={match.id} match={match} index={index} onDelete={deleteMatch} isAdmin={isAdmin} />
           ))}
         </div>
       )}
@@ -259,10 +260,12 @@ function MatchCard({
   match,
   index,
   onDelete,
+  isAdmin,
 }: {
   match: MatchWithPlayers;
   index: number;
   onDelete: (id: string) => Promise<void>;
+  isAdmin: boolean;
 }) {
   const result = getMatchResult(match.score_a, match.score_b);
   const deltaA = formatDelta(match.delta_a);
@@ -296,7 +299,7 @@ function MatchCard({
                   to={`/players/${match.player_a.id}`}
                   className="font-semibold hover:text-primary transition-colors"
                 >
-                  {match.player_a.name}
+                  {match.player_a.profile?.display_name || 'Jogador'}
                 </Link>
                 <div className="text-sm text-muted-foreground">
                   {match.rating_before_a} → {match.rating_after_a}
@@ -335,7 +338,7 @@ function MatchCard({
                   to={`/players/${match.player_b.id}`}
                   className="font-semibold hover:text-primary transition-colors"
                 >
-                  {match.player_b.name}
+                  {match.player_b.profile?.display_name || 'Jogador'}
                 </Link>
                 <div className="text-sm text-muted-foreground">
                   {match.rating_before_b} → {match.rating_after_b}
@@ -345,30 +348,32 @@ function MatchCard({
             </div>
 
             {/* Actions */}
-            <AlertDialog>
-              <AlertDialogTrigger asChild>
-                <Button variant="ghost" size="icon" className="text-muted-foreground hover:text-destructive">
-                  <Trash2 className="h-4 w-4" />
-                </Button>
-              </AlertDialogTrigger>
-              <AlertDialogContent className="glass">
-                <AlertDialogHeader>
-                  <AlertDialogTitle>Excluir partida?</AlertDialogTitle>
-                  <AlertDialogDescription>
-                    Os ratings de todos os jogadores serão recalculados com base no histórico.
-                  </AlertDialogDescription>
-                </AlertDialogHeader>
-                <AlertDialogFooter>
-                  <AlertDialogCancel>Cancelar</AlertDialogCancel>
-                  <AlertDialogAction
-                    onClick={() => onDelete(match.id)}
-                    className="bg-destructive text-destructive-foreground"
-                  >
-                    Excluir
-                  </AlertDialogAction>
-                </AlertDialogFooter>
-              </AlertDialogContent>
-            </AlertDialog>
+            {isAdmin && (
+              <AlertDialog>
+                <AlertDialogTrigger asChild>
+                  <Button variant="ghost" size="icon" className="text-muted-foreground hover:text-destructive">
+                    <Trash2 className="h-4 w-4" />
+                  </Button>
+                </AlertDialogTrigger>
+                <AlertDialogContent className="glass">
+                  <AlertDialogHeader>
+                    <AlertDialogTitle>Excluir partida?</AlertDialogTitle>
+                    <AlertDialogDescription>
+                      Os ratings de todos os jogadores serão recalculados com base no histórico.
+                    </AlertDialogDescription>
+                  </AlertDialogHeader>
+                  <AlertDialogFooter>
+                    <AlertDialogCancel>Cancelar</AlertDialogCancel>
+                    <AlertDialogAction
+                      onClick={() => onDelete(match.id)}
+                      className="bg-destructive text-destructive-foreground"
+                    >
+                      Excluir
+                    </AlertDialogAction>
+                  </AlertDialogFooter>
+                </AlertDialogContent>
+              </AlertDialog>
+            )}
           </div>
 
           {/* Notes */}
