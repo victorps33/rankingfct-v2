@@ -205,7 +205,7 @@ export function PlayerCard({
                   )}>
                     {winRate}%
                   </div>
-                  <div className="text-xs text-muted-foreground">Taxa</div>
+                  <div className="text-xs text-muted-foreground">Aprov.</div>
                 </div>
               </div>
 
