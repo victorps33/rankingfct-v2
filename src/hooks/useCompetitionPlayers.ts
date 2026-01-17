@@ -204,12 +204,19 @@ export function useCompetitionPlayers() {
 
   const updateProfile = async (profileId: string, displayName: string): Promise<boolean> => {
     try {
-      const { error } = await supabase
+      const { error, count } = await supabase
         .from('global_profiles')
         .update({ display_name: displayName.trim() })
-        .eq('id', profileId);
+        .eq('id', profileId)
+        .select('id');
 
       if (error) throw error;
+      
+      // Check if the update actually affected any rows (RLS may block updates to other users' profiles)
+      if (count === 0) {
+        toast.error('Sem permissão para editar este perfil');
+        return false;
+      }
 
       setPlayers(prev =>
         prev.map(p => 
@@ -222,7 +229,12 @@ export function useCompetitionPlayers() {
       toast.success('Perfil atualizado!');
       return true;
     } catch (error: any) {
-      toast.error('Erro ao atualizar perfil: ' + error.message);
+      // RLS typically throws a generic error, provide better feedback
+      if (error.code === '42501' || error.message?.includes('policy')) {
+        toast.error('Sem permissão para editar este perfil');
+      } else {
+        toast.error('Erro ao atualizar perfil: ' + error.message);
+      }
       return false;
     }
   };
