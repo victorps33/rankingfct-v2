@@ -202,6 +202,24 @@ export type Database = {
         }
         Relationships: []
       }
+      invite_attempts: {
+        Row: {
+          attempted_at: string
+          id: string
+          user_id: string
+        }
+        Insert: {
+          attempted_at?: string
+          id?: string
+          user_id: string
+        }
+        Update: {
+          attempted_at?: string
+          id?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       matches: {
         Row: {
           competition_id: string
@@ -380,6 +398,7 @@ export type Database = {
       }
     }
     Functions: {
+      cleanup_invite_attempts: { Args: never; Returns: undefined }
       create_global_profile:
         | {
             Args: { _display_name: string }
