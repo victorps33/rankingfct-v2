@@ -345,8 +345,8 @@ function SetDetailInput({
           type="number"
           min={0}
           max={7}
-          value={detail.gamesA || ''}
-          onChange={e => onChange('gamesA', parseInt(e.target.value) || 0)}
+          value={detail.gamesA === 0 ? '0' : (detail.gamesA || '')}
+          onChange={e => onChange('gamesA', e.target.value === '' ? 0 : parseInt(e.target.value))}
           placeholder="Games A"
           className="text-center"
         />
@@ -355,8 +355,8 @@ function SetDetailInput({
           type="number"
           min={0}
           max={7}
-          value={detail.gamesB || ''}
-          onChange={e => onChange('gamesB', parseInt(e.target.value) || 0)}
+          value={detail.gamesB === 0 ? '0' : (detail.gamesB || '')}
+          onChange={e => onChange('gamesB', e.target.value === '' ? 0 : parseInt(e.target.value))}
           placeholder="Games B"
           className="text-center"
         />
