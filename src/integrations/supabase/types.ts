@@ -358,6 +358,15 @@ export type Database = {
       }
     }
     Functions: {
+      create_global_profile: {
+        Args: { _display_name: string; _phone?: string }
+        Returns: {
+          created_at: string
+          display_name: string
+          id: string
+          user_id: string
+        }[]
+      }
       is_competition_admin: {
         Args: { _competition_id: string; _user_id: string }
         Returns: boolean

@@ -94,17 +94,25 @@ export function useCompetitionPlayers() {
 
   const createProfile = async (displayName: string, phone?: string): Promise<GlobalProfile | null> => {
     try {
-      const { data, error } = await supabase
-        .from('global_profiles')
-        .insert({
-          display_name: displayName.trim(),
-          phone: phone?.trim() || null,
-        })
-        .select()
-        .single();
+      // Use RPC function to create profile (bypasses RLS issues)
+      const { data, error } = await supabase.rpc('create_global_profile', {
+        _display_name: displayName.trim(),
+        _phone: phone?.trim() || null,
+      });
 
       if (error) throw error;
-      return data as GlobalProfile;
+      
+      // The function returns an array with one row
+      const profile = Array.isArray(data) && data.length > 0 ? data[0] : null;
+      if (!profile) throw new Error('Failed to create profile');
+      
+      return {
+        id: profile.id,
+        user_id: profile.user_id,
+        display_name: profile.display_name,
+        phone: null, // Phone is not returned for privacy
+        created_at: profile.created_at,
+      } as GlobalProfile;
     } catch (error: any) {
       toast.error('Erro ao criar perfil: ' + error.message);
       return null;
