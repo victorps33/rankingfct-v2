@@ -1,6 +1,6 @@
 import { useParams, Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { ArrowLeft, User, TrendingUp, Trophy, Swords } from 'lucide-react';
+import { ArrowLeft, User, TrendingUp, Trophy, Swords, XCircle } from 'lucide-react';
 import { format } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 import { useCompetitionPlayers } from '@/hooks/useCompetitionPlayers';
@@ -127,6 +127,7 @@ export default function PlayerDetail() {
         >
           <Card className="glass border-l-4 border-l-loss">
             <CardContent className="p-4 text-center">
+              <XCircle className="h-6 w-6 mx-auto text-loss mb-2" />
               <div className="stat-value text-2xl text-loss">{stats.losses}</div>
               <p className="text-sm text-muted-foreground">Derrotas</p>
             </CardContent>
