@@ -8,8 +8,7 @@ import {
   Award,
   Calendar,
   ArrowUpRight,
-  ArrowDownRight,
-  Zap
+  ArrowDownRight
 } from 'lucide-react';
 import { useCompetitionPlayers } from '@/hooks/useCompetitionPlayers';
 import { useNewMatches } from '@/hooks/useNewMatches';
@@ -144,13 +143,20 @@ export default function WeeklyHighlights() {
     const totalPointsExchanged = weeklyMatches.reduce((sum, m) => sum + Math.abs(m.delta_a), 0);
     const avgPointsPerMatch = totalMatches > 0 ? Math.round(totalPointsExchanged / totalMatches) : 0;
 
+    // Count active players (played at least one game this week)
+    const activePlayers = playerList.filter(p => p.games > 0).length;
+    
+    // Count inactive players (no games this week)
+    const inactivePlayers = playerList.filter(p => p.games === 0).length;
+
     return {
       topGainers,
       topWinners,
       longestWithoutGames,
       mostActive,
       totalMatches,
-      avgPointsPerMatch,
+      activePlayers,
+      inactivePlayers,
       weekStart: oneWeekAgo,
     };
   }, [matches, players]);
@@ -201,7 +207,7 @@ export default function WeeklyHighlights() {
       </div>
 
       {/* Weekly Stats Summary */}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+      <div className="grid grid-cols-3 gap-4">
         <motion.div
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
@@ -223,9 +229,9 @@ export default function WeeklyHighlights() {
         >
           <Card className="bg-card border">
             <CardContent className="p-4 text-center">
-              <Zap className="h-6 w-6 mx-auto text-gold mb-2" />
-              <div className="text-2xl font-bold">±{weeklyData.avgPointsPerMatch}</div>
-              <p className="text-xs text-muted-foreground">Média pts/partida</p>
+              <Trophy className="h-6 w-6 mx-auto text-win mb-2" />
+              <div className="text-2xl font-bold">{weeklyData.activePlayers}</div>
+              <p className="text-xs text-muted-foreground">Ativos</p>
             </CardContent>
           </Card>
         </motion.div>
@@ -237,26 +243,8 @@ export default function WeeklyHighlights() {
         >
           <Card className="bg-card border">
             <CardContent className="p-4 text-center">
-              <Trophy className="h-6 w-6 mx-auto text-win mb-2" />
-              <div className="text-2xl font-bold">
-                {weeklyData.topWinners[0]?.wins || 0}
-              </div>
-              <p className="text-xs text-muted-foreground">Maior nº vitórias</p>
-            </CardContent>
-          </Card>
-        </motion.div>
-
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.2 }}
-        >
-          <Card className="bg-card border">
-            <CardContent className="p-4 text-center">
-              <Clock className="h-6 w-6 mx-auto text-muted-foreground mb-2" />
-              <div className="text-2xl font-bold">
-                {weeklyData.longestWithoutGames.length}
-              </div>
+              <Clock className="h-6 w-6 mx-auto text-loss mb-2" />
+              <div className="text-2xl font-bold">{weeklyData.inactivePlayers}</div>
               <p className="text-xs text-muted-foreground">Inativos</p>
             </CardContent>
           </Card>
