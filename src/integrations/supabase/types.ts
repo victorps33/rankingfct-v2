@@ -407,6 +407,14 @@ export type Database = {
       }
     }
     Functions: {
+      admin_update_profile_name: {
+        Args: {
+          _competition_id: string
+          _display_name: string
+          _profile_id: string
+        }
+        Returns: boolean
+      }
       cleanup_invite_attempts: { Args: never; Returns: undefined }
       create_global_profile: {
         Args: { _display_name: string }
