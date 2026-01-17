@@ -3,7 +3,7 @@ import { motion } from 'framer-motion';
 import { 
   TrendingUp, 
   Trophy, 
-  Flame, 
+  Clock, 
   Swords, 
   Award,
   Calendar,
@@ -43,7 +43,7 @@ export default function WeeklyHighlights() {
       losses: number;
       draws: number;
       games: number;
-      currentStreak: number;
+      lastMatchDate: Date | null;
     }> = {};
 
     // Initialize all players
@@ -56,7 +56,7 @@ export default function WeeklyHighlights() {
         losses: 0,
         draws: 0,
         games: 0,
-        currentStreak: 0,
+        lastMatchDate: null,
       };
     }
 
@@ -97,28 +97,19 @@ export default function WeeklyHighlights() {
       }
     }
 
-    // Calculate current win streak (from all matches, not just weekly)
+    // Calculate last match date for each player (from all matches)
     const allMatchesSorted = [...matches].sort(
       (a, b) => new Date(b.played_at).getTime() - new Date(a.played_at).getTime()
     );
 
     for (const player of players) {
-      let streak = 0;
       for (const match of allMatchesSorted) {
-        if (match.player_a_id !== player.id && match.player_b_id !== player.id) continue;
-        
-        const isPlayerA = match.player_a_id === player.id;
-        const result = getMatchResult(match.score_a, match.score_b);
-        const playerWon = (result === 'win' && isPlayerA) || (result === 'loss' && !isPlayerA);
-        
-        if (playerWon) {
-          streak++;
-        } else {
+        if (match.player_a_id === player.id || match.player_b_id === player.id) {
+          if (playerChanges[player.id]) {
+            playerChanges[player.id].lastMatchDate = new Date(match.played_at);
+          }
           break;
         }
-      }
-      if (playerChanges[player.id]) {
-        playerChanges[player.id].currentStreak = streak;
       }
     }
 
@@ -136,10 +127,10 @@ export default function WeeklyHighlights() {
       .sort((a, b) => b.wins - a.wins)
       .slice(0, 3);
 
-    // Best win streak
-    const topStreaks = [...playerList]
-      .filter(p => p.currentStreak > 0)
-      .sort((a, b) => b.currentStreak - a.currentStreak)
+    // Players longest without games (only those with at least one match)
+    const longestWithoutGames = [...playerList]
+      .filter(p => p.lastMatchDate !== null)
+      .sort((a, b) => (a.lastMatchDate?.getTime() || 0) - (b.lastMatchDate?.getTime() || 0))
       .slice(0, 3);
 
     // Most active player
@@ -156,7 +147,7 @@ export default function WeeklyHighlights() {
     return {
       topGainers,
       topWinners,
-      topStreaks,
+      longestWithoutGames,
       mostActive,
       totalMatches,
       avgPointsPerMatch,
@@ -262,11 +253,11 @@ export default function WeeklyHighlights() {
         >
           <Card className="bg-card border">
             <CardContent className="p-4 text-center">
-              <Flame className="h-6 w-6 mx-auto text-loss mb-2" />
+              <Clock className="h-6 w-6 mx-auto text-muted-foreground mb-2" />
               <div className="text-2xl font-bold">
-                {weeklyData.topStreaks[0]?.currentStreak || 0}
+                {weeklyData.longestWithoutGames.length}
               </div>
-              <p className="text-xs text-muted-foreground">Maior sequência</p>
+              <p className="text-xs text-muted-foreground">Inativos</p>
             </CardContent>
           </Card>
         </motion.div>
@@ -393,45 +384,53 @@ export default function WeeklyHighlights() {
           <Card className="bg-card border h-full">
             <CardHeader className="pb-3">
               <CardTitle className="flex items-center gap-2 text-lg">
-                <Flame className="h-5 w-5 text-loss" />
-                Maior Sequência de Vitórias
+                <Clock className="h-5 w-5 text-muted-foreground" />
+                Há Mais Tempo Sem Jogar
               </CardTitle>
             </CardHeader>
             <CardContent>
-              {weeklyData.topStreaks.length === 0 ? (
+              {weeklyData.longestWithoutGames.length === 0 ? (
                 <p className="text-muted-foreground text-center py-6">
-                  Nenhuma sequência ativa no momento
+                  Nenhum jogador encontrado
                 </p>
               ) : (
                 <div className="space-y-3">
-                  {weeklyData.topStreaks.map((player, index) => (
-                    <Link 
-                      key={player.playerId}
-                      to={`/players/${player.playerId}`}
-                      className="block"
-                    >
-                      <div className={cn(
-                        "flex items-center gap-3 p-3 rounded-lg transition-colors",
-                        "hover:bg-secondary/50",
-                        index === 0 && "bg-loss/10 border border-loss/20"
-                      )}>
+                  {weeklyData.longestWithoutGames.map((player, index) => {
+                    const daysSinceLastMatch = player.lastMatchDate
+                      ? Math.floor((new Date().getTime() - player.lastMatchDate.getTime()) / (1000 * 60 * 60 * 24))
+                      : 0;
+                    
+                    return (
+                      <Link 
+                        key={player.playerId}
+                        to={`/players/${player.playerId}`}
+                        className="block"
+                      >
                         <div className={cn(
-                          "h-8 w-8 rounded-full flex items-center justify-center font-bold text-sm",
-                          index === 0 ? "bg-loss text-white" : "bg-muted text-muted-foreground"
+                          "flex items-center gap-3 p-3 rounded-lg transition-colors",
+                          "hover:bg-secondary/50",
+                          index === 0 && "bg-muted/50 border border-muted-foreground/20"
                         )}>
-                          {index + 1}
+                          <div className={cn(
+                            "h-8 w-8 rounded-full flex items-center justify-center font-bold text-sm",
+                            index === 0 ? "bg-muted-foreground text-white" : "bg-muted text-muted-foreground"
+                          )}>
+                            {index + 1}
+                          </div>
+                          <div className="flex-1 min-w-0">
+                            <p className="font-medium truncate">{player.name}</p>
+                            <p className="text-xs text-muted-foreground">
+                              {player.lastMatchDate?.toLocaleDateString('pt-BR')}
+                            </p>
+                          </div>
+                          <div className="flex items-center gap-1 font-bold text-muted-foreground">
+                            <Clock className="h-4 w-4" />
+                            {daysSinceLastMatch}d
+                          </div>
                         </div>
-                        <div className="flex-1 min-w-0">
-                          <p className="font-medium truncate">{player.name}</p>
-                          <p className="text-xs text-muted-foreground">Sequência ativa</p>
-                        </div>
-                        <div className="flex items-center gap-1 font-bold text-loss">
-                          <Flame className="h-4 w-4" />
-                          {player.currentStreak}x
-                        </div>
-                      </div>
-                    </Link>
-                  ))}
+                      </Link>
+                    );
+                  })}
                 </div>
               )}
             </CardContent>
