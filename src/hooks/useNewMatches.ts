@@ -2,8 +2,16 @@ import { useState, useEffect, useCallback } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { useCompetition } from '@/contexts/CompetitionContext';
 import { useCompetitionPlayers, CompetitionPlayerWithProfile } from './useCompetitionPlayers';
-import { calculateNewRatings, isValidScore, getMatchResult } from '@/lib/elo';
+import { 
+  calculateNewRatings, 
+  calculateNewRatingsFromSets, 
+  isValidSets, 
+  getMatchResult, 
+  getMatchResultFromSets,
+  SetDetail 
+} from '@/lib/elo';
 import { toast } from 'sonner';
+import { Json } from '@/integrations/supabase/types';
 
 export interface Match {
   id: string;
@@ -13,6 +21,9 @@ export interface Match {
   player_b_id: string;
   score_a: number;
   score_b: number;
+  sets_a: number | null;
+  sets_b: number | null;
+  set_details: SetDetail[] | null;
   notes: string | null;
   rating_before_a: number;
   rating_before_b: number;
@@ -92,9 +103,10 @@ export function useNewMatches() {
         }]) || []
       );
 
-      // Enrich matches with player data
+      // Enrich matches with player data and parse set_details
       const enrichedMatches: MatchWithPlayers[] = (matchesData || []).map(m => ({
         ...m,
+        set_details: m.set_details ? (m.set_details as unknown as SetDetail[]) : null,
         player_a: playerMap.get(m.player_a_id) || { id: m.player_a_id, profile: { display_name: 'Desconhecido' } },
         player_b: playerMap.get(m.player_b_id) || { id: m.player_b_id, profile: { display_name: 'Desconhecido' } }
       }));
@@ -114,10 +126,11 @@ export function useNewMatches() {
   const createMatch = async (
     playerAId: string,
     playerBId: string,
-    scoreA: number,
-    scoreB: number,
+    setsA: number,
+    setsB: number,
     playedAt?: Date,
-    notes?: string
+    notes?: string,
+    setDetails?: SetDetail[]
   ): Promise<Match | null> => {
     if (!currentCompetition) return null;
 
@@ -127,8 +140,8 @@ export function useNewMatches() {
       return null;
     }
 
-    if (!isValidScore(scoreA, scoreB)) {
-      toast.error('Placar inválido! Use: 1-0, 0-1, 2-0, 0-2, 2-1, 1-2 ou 1-1');
+    if (!isValidSets(setsA, setsB)) {
+      toast.error('Placar inválido! Use: 2-0, 1-0, 1-1 (e inversos)');
       return null;
     }
 
@@ -140,12 +153,12 @@ export function useNewMatches() {
       return null;
     }
 
-    // Calculate ELO
-    const { ratingAfterA, ratingAfterB, deltaA, expectedA } = calculateNewRatings(
+    // Calculate ELO using sets
+    const { ratingAfterA, ratingAfterB, deltaA, expectedA } = calculateNewRatingsFromSets(
       playerA.current_rating,
       playerB.current_rating,
-      scoreA,
-      scoreB,
+      setsA,
+      setsB,
       currentCompetition.k_factor
     );
 
@@ -157,8 +170,11 @@ export function useNewMatches() {
           competition_id: currentCompetition.id,
           player_a_id: playerAId,
           player_b_id: playerBId,
-          score_a: scoreA,
-          score_b: scoreB,
+          score_a: setsA, // Keep score_a/score_b for backward compatibility
+          score_b: setsB,
+          sets_a: setsA,
+          sets_b: setsB,
+          set_details: setDetails && setDetails.length > 0 ? (setDetails as unknown as Json) : null,
           notes: notes || null,
           played_at: (playedAt || new Date()).toISOString(),
           rating_before_a: playerA.current_rating,
@@ -181,12 +197,15 @@ export function useNewMatches() {
 
       await fetchMatches();
       
-      const result = getMatchResult(scoreA, scoreB);
+      const result = getMatchResultFromSets(setsA, setsB);
       const resultText = result === 'draw' ? 'Empate!' : 
         result === 'win' ? `${playerA.profile.display_name} venceu!` : `${playerB.profile.display_name} venceu!`;
       
       toast.success(resultText);
-      return matchData as Match;
+      return {
+        ...matchData,
+        set_details: setDetails || null,
+      } as Match;
     } catch (error: any) {
       toast.error('Erro ao registrar partida: ' + error.message);
       return null;
@@ -246,11 +265,15 @@ export function useNewMatches() {
         const ratingA = ratings[match.player_a_id] || currentCompetition.initial_rating;
         const ratingB = ratings[match.player_b_id] || currentCompetition.initial_rating;
 
-        const { ratingAfterA, ratingAfterB, deltaA, expectedA } = calculateNewRatings(
+        // Use sets if available, otherwise fall back to score for legacy matches
+        const setsA = match.sets_a ?? match.score_a;
+        const setsB = match.sets_b ?? match.score_b;
+
+        const { ratingAfterA, ratingAfterB, deltaA, expectedA } = calculateNewRatingsFromSets(
           ratingA,
           ratingB,
-          match.score_a,
-          match.score_b,
+          setsA,
+          setsB,
           currentCompetition.k_factor
         );
 

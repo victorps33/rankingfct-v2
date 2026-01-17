@@ -237,6 +237,9 @@ export type Database = {
           rating_before_b: number
           score_a: number
           score_b: number
+          set_details: Json | null
+          sets_a: number | null
+          sets_b: number | null
         }
         Insert: {
           competition_id: string
@@ -254,6 +257,9 @@ export type Database = {
           rating_before_b: number
           score_a: number
           score_b: number
+          set_details?: Json | null
+          sets_a?: number | null
+          sets_b?: number | null
         }
         Update: {
           competition_id?: string
@@ -271,6 +277,9 @@ export type Database = {
           rating_before_b?: number
           score_a?: number
           score_b?: number
+          set_details?: Json | null
+          sets_a?: number | null
+          sets_b?: number | null
         }
         Relationships: [
           {
