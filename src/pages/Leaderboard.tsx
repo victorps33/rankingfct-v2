@@ -108,32 +108,48 @@ export default function Leaderboard() {
             const position = index + 1;
             const stats = getPlayerStats(player.id);
             const isTop3 = position <= 3;
+            const winRate = stats.games > 0 ? Math.round((stats.wins / stats.games) * 100) : 0;
 
             return (
               <motion.div
                 key={player.id}
-                initial={{ opacity: 0, x: -20 }}
-                animate={{ opacity: 1, x: 0 }}
-                transition={{ delay: index * 0.05 }}
+                initial={{ opacity: 0, y: 20 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ delay: index * 0.05, type: 'spring', stiffness: 300, damping: 25 }}
               >
                 <Link to={`/players/${player.id}`}>
                   <Card
                     className={cn(
-                      'glass hover:border-primary/50 transition-all cursor-pointer group',
-                      isTop3 && 'border-l-4',
-                      position === 1 && 'border-l-gold',
-                      position === 2 && 'border-l-silver',
-                      position === 3 && 'border-l-bronze'
+                      'group relative overflow-hidden transition-all duration-300',
+                      'hover:shadow-lg hover:-translate-y-0.5',
+                      'border border-border/60 bg-card',
+                      isTop3 && 'ring-1',
+                      position === 1 && 'ring-gold/50 bg-gradient-to-r from-yellow-50/50 to-transparent',
+                      position === 2 && 'ring-silver/50 bg-gradient-to-r from-slate-50/50 to-transparent',
+                      position === 3 && 'ring-bronze/50 bg-gradient-to-r from-orange-50/30 to-transparent'
                     )}
                   >
-                    <CardContent className="p-4">
+                    {/* Decorative accent for top 3 */}
+                    {isTop3 && (
+                      <div
+                        className={cn(
+                          'absolute left-0 top-0 bottom-0 w-1',
+                          position === 1 && 'bg-gold',
+                          position === 2 && 'bg-silver',
+                          position === 3 && 'bg-bronze'
+                        )}
+                      />
+                    )}
+
+                    <CardContent className="p-4 pl-5">
                       <div className="flex items-center gap-4">
-                        {/* Position */}
+                        {/* Position Badge */}
                         <div
                           className={cn(
-                            'h-12 w-12 rounded-xl flex items-center justify-center font-bold text-lg',
+                            'h-12 w-12 rounded-xl flex items-center justify-center font-bold text-lg shrink-0',
+                            'shadow-sm transition-transform duration-300 group-hover:scale-105',
                             getPositionBg(position),
-                            isTop3 ? 'text-background' : 'text-foreground'
+                            isTop3 ? 'text-white' : 'text-foreground'
                           )}
                         >
                           {getMedalIcon(position) || position}
@@ -146,19 +162,32 @@ export default function Leaderboard() {
                               {player.profile?.display_name || 'Jogador'}
                             </h3>
                           </div>
-                          <div className="flex items-center gap-4 text-sm text-muted-foreground mt-1">
-                            <span>{stats.games} jogos</span>
-                            <span className="text-win">{stats.wins}V</span>
-                            <span className="text-loss">{stats.losses}D</span>
-                            {stats.draws > 0 && (
-                              <span className="text-draw">{stats.draws}E</span>
+                          <div className="flex items-center gap-3 text-sm mt-1.5">
+                            <span className="text-muted-foreground">{stats.games} jogos</span>
+                            <div className="flex items-center gap-2">
+                              <span className="inline-flex items-center px-1.5 py-0.5 rounded text-xs font-medium bg-win/10 text-win">
+                                {stats.wins}V
+                              </span>
+                              <span className="inline-flex items-center px-1.5 py-0.5 rounded text-xs font-medium bg-loss/10 text-loss">
+                                {stats.losses}D
+                              </span>
+                              {stats.draws > 0 && (
+                                <span className="inline-flex items-center px-1.5 py-0.5 rounded text-xs font-medium bg-draw/10 text-draw">
+                                  {stats.draws}E
+                                </span>
+                              )}
+                            </div>
+                            {stats.games > 0 && (
+                              <span className="text-xs text-muted-foreground hidden sm:inline">
+                                ({winRate}% vitórias)
+                              </span>
                             )}
                           </div>
                         </div>
 
                         {/* Rating */}
-                        <div className="text-right">
-                          <div className="rating-badge bg-rating-badge text-rating-badge-foreground">
+                        <div className="text-right shrink-0">
+                          <div className="rating-badge bg-rating-badge text-rating-badge-foreground shadow-sm">
                             {player.current_rating}
                           </div>
                         </div>
