@@ -1,0 +1,266 @@
+import { useState } from 'react';
+import { motion, AnimatePresence } from 'framer-motion';
+import { User, Trash2, TrendingUp, Swords, ChevronDown, Calendar } from 'lucide-react';
+import { format } from 'date-fns';
+import { ptBR } from 'date-fns/locale';
+import { Card, CardContent } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
+import { Link } from 'react-router-dom';
+import { cn } from '@/lib/utils';
+import { CompetitionPlayerWithProfile } from '@/hooks/useCompetitionPlayers';
+import { MatchWithPlayers } from '@/hooks/useNewMatches';
+import { getMatchResult, formatDelta } from '@/lib/elo';
+
+interface PlayerStats {
+  wins: number;
+  losses: number;
+  draws: number;
+  games: number;
+}
+
+interface MostPlayed {
+  name: string;
+  count: number;
+}
+
+interface PlayerCardProps {
+  player: CompetitionPlayerWithProfile;
+  stats: PlayerStats;
+  mostPlayed: MostPlayed | null;
+  playerMatches: MatchWithPlayers[];
+  index: number;
+  isAdmin: boolean;
+  onRemove: (playerId: string) => void;
+}
+
+export function PlayerCard({
+  player,
+  stats,
+  mostPlayed,
+  playerMatches,
+  index,
+  isAdmin,
+  onRemove,
+}: PlayerCardProps) {
+  const [isExpanded, setIsExpanded] = useState(false);
+  
+  const winRate = stats.games > 0 
+    ? Math.round((stats.wins / stats.games) * 100) 
+    : 0;
+
+  return (
+    <motion.div
+      initial={{ opacity: 0, scale: 0.95 }}
+      animate={{ opacity: 1, scale: 1 }}
+      transition={{ delay: index * 0.05 }}
+    >
+      <Card className={cn(
+        "glass transition-all",
+        isExpanded ? "border-primary/50" : "hover:border-primary/30"
+      )}>
+        <CardContent className="p-4">
+          {/* Header - Clickable to expand */}
+          <div 
+            className="cursor-pointer"
+            onClick={() => setIsExpanded(!isExpanded)}
+          >
+            <div className="flex items-start justify-between mb-3">
+              <div className="flex items-center gap-3 flex-1">
+                <div className="h-12 w-12 rounded-xl bg-secondary flex items-center justify-center">
+                  <User className="h-6 w-6 text-muted-foreground" />
+                </div>
+                <div className="min-w-0 flex-1">
+                  <h3 className="font-semibold truncate hover:text-primary transition-colors">
+                    {player.profile?.display_name || 'Jogador'}
+                  </h3>
+                  <div className="rating-badge bg-secondary inline-block">
+                    {player.current_rating}
+                  </div>
+                </div>
+                <ChevronDown 
+                  className={cn(
+                    "h-5 w-5 text-muted-foreground transition-transform",
+                    isExpanded && "rotate-180"
+                  )} 
+                />
+              </div>
+
+              {isAdmin && (
+                <div 
+                  className="flex gap-1 ml-2"
+                  onClick={(e) => e.stopPropagation()}
+                >
+                  <AlertDialog>
+                    <AlertDialogTrigger asChild>
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        className="text-muted-foreground hover:text-destructive"
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </Button>
+                    </AlertDialogTrigger>
+                    <AlertDialogContent className="glass">
+                      <AlertDialogHeader>
+                        <AlertDialogTitle>Remover jogador?</AlertDialogTitle>
+                        <AlertDialogDescription>
+                          O jogador será removido da competição.
+                          O perfil global será mantido.
+                        </AlertDialogDescription>
+                      </AlertDialogHeader>
+                      <AlertDialogFooter>
+                        <AlertDialogCancel>Cancelar</AlertDialogCancel>
+                        <AlertDialogAction
+                          onClick={() => onRemove(player.id)}
+                          className="bg-destructive text-destructive-foreground"
+                        >
+                          Remover
+                        </AlertDialogAction>
+                      </AlertDialogFooter>
+                    </AlertDialogContent>
+                  </AlertDialog>
+                </div>
+              )}
+            </div>
+
+            {/* Stats */}
+            <div className="pt-3 border-t border-border/50 space-y-2">
+              <div className="flex items-center justify-between text-sm">
+                <span className="text-muted-foreground flex items-center gap-1">
+                  <Swords className="h-3.5 w-3.5" />
+                  Jogos
+                </span>
+                <span className="font-medium">{stats.games}</span>
+              </div>
+              
+              <div className="flex items-center justify-between text-sm">
+                <span className="text-muted-foreground">V/D/E</span>
+                <div className="flex gap-2">
+                  <span className="text-win font-medium">{stats.wins}</span>
+                  <span className="text-muted-foreground">/</span>
+                  <span className="text-loss font-medium">{stats.losses}</span>
+                  <span className="text-muted-foreground">/</span>
+                  <span className="text-draw font-medium">{stats.draws}</span>
+                </div>
+              </div>
+              
+              <div className="flex items-center justify-between text-sm">
+                <span className="text-muted-foreground flex items-center gap-1">
+                  <TrendingUp className="h-3.5 w-3.5" />
+                  Taxa de vitória
+                </span>
+                <span className={cn(
+                  "font-medium",
+                  winRate >= 50 ? "text-win" : winRate > 0 ? "text-loss" : "text-muted-foreground"
+                )}>
+                  {winRate}%
+                </span>
+              </div>
+
+              {mostPlayed && (
+                <div className="flex items-center justify-between text-sm">
+                  <span className="text-muted-foreground">Mais jogado</span>
+                  <span className="font-medium truncate max-w-[120px]">
+                    {mostPlayed.name} ({mostPlayed.count}x)
+                  </span>
+                </div>
+              )}
+            </div>
+          </div>
+
+          {/* Expanded Matches Section */}
+          <AnimatePresence>
+            {isExpanded && (
+              <motion.div
+                initial={{ height: 0, opacity: 0 }}
+                animate={{ height: 'auto', opacity: 1 }}
+                exit={{ height: 0, opacity: 0 }}
+                transition={{ duration: 0.2 }}
+                className="overflow-hidden"
+              >
+                <div className="pt-4 mt-4 border-t border-border">
+                  <h4 className="text-sm font-semibold mb-3 flex items-center gap-2">
+                    <Swords className="h-4 w-4 text-primary" />
+                    Histórico de Partidas
+                  </h4>
+                  
+                  {playerMatches.length === 0 ? (
+                    <p className="text-sm text-muted-foreground text-center py-4">
+                      Nenhuma partida registrada
+                    </p>
+                  ) : (
+                    <div className="space-y-2 max-h-[300px] overflow-y-auto pr-1">
+                      {playerMatches.slice(0, 10).map((match) => (
+                        <MatchItem 
+                          key={match.id} 
+                          match={match} 
+                          playerId={player.id} 
+                        />
+                      ))}
+                      {playerMatches.length > 10 && (
+                        <Link 
+                          to={`/players/${player.id}`}
+                          className="block text-center text-sm text-primary hover:underline py-2"
+                        >
+                          Ver todas as {playerMatches.length} partidas
+                        </Link>
+                      )}
+                    </div>
+                  )}
+                </div>
+              </motion.div>
+            )}
+          </AnimatePresence>
+        </CardContent>
+      </Card>
+    </motion.div>
+  );
+}
+
+function MatchItem({ match, playerId }: { match: MatchWithPlayers; playerId: string }) {
+  const isPlayerA = match.player_a_id === playerId;
+  const opponent = isPlayerA ? match.player_b : match.player_a;
+  const playerScore = isPlayerA ? match.score_a : match.score_b;
+  const opponentScore = isPlayerA ? match.score_b : match.score_a;
+  const ratingBefore = isPlayerA ? match.rating_before_a : match.rating_before_b;
+  const ratingAfter = isPlayerA ? match.rating_after_a : match.rating_after_b;
+  const delta = isPlayerA ? match.delta_a : -match.delta_a;
+  
+  const result = getMatchResult(match.score_a, match.score_b);
+  const playerResult = isPlayerA ? result : (result === 'win' ? 'loss' : result === 'loss' ? 'win' : 'draw');
+  const deltaFormatted = formatDelta(delta);
+
+  return (
+    <div className={cn(
+      "flex items-center gap-3 p-2 rounded-lg bg-secondary/50 text-sm",
+      playerResult === 'win' && "border-l-2 border-win",
+      playerResult === 'loss' && "border-l-2 border-loss",
+      playerResult === 'draw' && "border-l-2 border-draw"
+    )}>
+      <div className="flex items-center gap-2 min-w-0 flex-1">
+        <span className={cn(
+          "font-bold text-base",
+          playerResult === 'win' && "text-win",
+          playerResult === 'loss' && "text-loss",
+          playerResult === 'draw' && "text-draw"
+        )}>
+          {playerScore}-{opponentScore}
+        </span>
+        <span className="text-muted-foreground">vs</span>
+        <span className="font-medium truncate">
+          {opponent.profile?.display_name || 'Jogador'}
+        </span>
+      </div>
+      
+      <div className="flex items-center gap-2 text-xs text-muted-foreground shrink-0">
+        <span>{ratingBefore} → {ratingAfter}</span>
+        <span className={deltaFormatted.colorClass}>({deltaFormatted.text})</span>
+      </div>
+      
+      <div className="text-xs text-muted-foreground shrink-0 hidden sm:block">
+        {format(new Date(match.played_at), 'dd/MM', { locale: ptBR })}
+      </div>
+    </div>
+  );
+}

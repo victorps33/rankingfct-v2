@@ -266,14 +266,14 @@ export type Database = {
             foreignKeyName: "matches_player_a_id_fkey"
             columns: ["player_a_id"]
             isOneToOne: false
-            referencedRelation: "players"
+            referencedRelation: "competition_players"
             referencedColumns: ["id"]
           },
           {
             foreignKeyName: "matches_player_b_id_fkey"
             columns: ["player_b_id"]
             isOneToOne: false
-            referencedRelation: "players"
+            referencedRelation: "competition_players"
             referencedColumns: ["id"]
           },
         ]
