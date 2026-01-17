@@ -2,6 +2,7 @@ import { ReactNode, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { Trophy, Swords, Users, Settings, LogOut, Menu, X, ChevronDown } from 'lucide-react';
+import logoFct from '@/assets/logo-fct.png';
 import { useAuth } from '@/contexts/AuthContext';
 import { useCompetition } from '@/contexts/CompetitionContext';
 import { Button } from '@/components/ui/button';
@@ -38,9 +39,7 @@ export function AppLayout({ children }: AppLayoutProps) {
           <div className="flex items-center gap-4">
             {/* Logo */}
             <Link to="/leaderboard" className="flex items-center gap-2">
-              <div className="h-8 w-8 rounded-lg gradient-primary flex items-center justify-center">
-                <Trophy className="h-5 w-5 text-primary-foreground" />
-              </div>
+              <img src={logoFct} alt="FCT Logo" className="h-8 w-8 rounded-lg object-cover" />
               <span className="font-bold text-lg hidden sm:block">FCT</span>
             </Link>
 
