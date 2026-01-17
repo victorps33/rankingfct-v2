@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { Trophy, Loader2, AlertCircle, CheckCircle2, UserPlus } from 'lucide-react';
+import { Trophy, Loader2, AlertCircle, CheckCircle2, UserPlus, User } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -23,6 +23,8 @@ export default function JoinCompetition() {
   const [playerName, setPlayerName] = useState<string>('');
   const [initialRating, setInitialRating] = useState<number>(1000);
   const [isCreatingPlayer, setIsCreatingPlayer] = useState(false);
+  const [existingProfile, setExistingProfile] = useState<{ id: string; display_name: string } | null>(null);
+  const [isCheckingProfile, setIsCheckingProfile] = useState(false);
 
   useEffect(() => {
     if (authLoading) return;
@@ -78,12 +80,71 @@ export default function JoinCompetition() {
       // Clear pending invite
       sessionStorage.removeItem('pendingInviteToken');
 
+      // Check if user already has a global profile
+      await checkExistingProfile();
+
       // Show create player option
       setStatus('create_player');
     } catch (err: any) {
       console.error('Join error:', err);
       setError(err.message || 'Erro ao entrar na competição');
       setStatus('error');
+    }
+  };
+
+  const checkExistingProfile = async () => {
+    if (!user) return;
+
+    setIsCheckingProfile(true);
+    try {
+      const { data: profile, error } = await supabase
+        .from('global_profiles')
+        .select('id, display_name')
+        .eq('user_id', user.id)
+        .maybeSingle();
+
+      if (!error && profile) {
+        setExistingProfile(profile);
+        setPlayerName(profile.display_name);
+      }
+    } catch (err) {
+      console.error('Error checking existing profile:', err);
+    } finally {
+      setIsCheckingProfile(false);
+    }
+  };
+
+  const useExistingProfile = async () => {
+    if (!existingProfile || !competitionId) return;
+
+    setIsCreatingPlayer(true);
+
+    try {
+      // Add player to competition using existing profile
+      const { error: playerError } = await supabase.from('competition_players').insert({
+        competition_id: competitionId,
+        profile_id: existingProfile.id,
+        initial_rating: initialRating,
+        current_rating: initialRating,
+      });
+
+      if (playerError) {
+        if (playerError.message.includes('duplicate')) {
+          toast.info('Você já está cadastrado como jogador!');
+        } else {
+          throw playerError;
+        }
+      } else {
+        toast.success('Jogador adicionado com sucesso!');
+      }
+
+      setStatus('success');
+      setTimeout(() => navigate('/leaderboard'), 2000);
+    } catch (err: any) {
+      console.error('Use existing profile error:', err);
+      toast.error('Erro ao adicionar jogador: ' + err.message);
+    } finally {
+      setIsCreatingPlayer(false);
     }
   };
 
@@ -233,63 +294,158 @@ export default function JoinCompetition() {
                     Bem-vindo à {competitionName || 'competição'}!
                   </p>
                   <p className="text-muted-foreground text-center mt-2">
-                    Crie seu perfil de jogador para participar dos jogos
+                    {existingProfile 
+                      ? 'Você já tem um perfil. Deseja usá-lo ou criar um novo?'
+                      : 'Crie seu perfil de jogador para participar dos jogos'
+                    }
                   </p>
                 </div>
 
-                <div className="space-y-4">
-                  <div className="space-y-2">
-                    <Label htmlFor="playerName">Seu nome de jogador</Label>
-                    <Input
-                      id="playerName"
-                      placeholder="Digite seu nome"
-                      value={playerName}
-                      onChange={(e) => setPlayerName(e.target.value)}
-                      disabled={isCreatingPlayer}
-                    />
+                {isCheckingProfile ? (
+                  <div className="flex justify-center py-4">
+                    <Loader2 className="h-6 w-6 animate-spin text-primary" />
                   </div>
+                ) : existingProfile ? (
+                  <div className="space-y-4">
+                    {/* Existing Profile Card */}
+                    <div className="p-4 rounded-lg border border-primary/30 bg-primary/5">
+                      <div className="flex items-center gap-3">
+                        <div className="h-10 w-10 rounded-full bg-primary/20 flex items-center justify-center">
+                          <User className="h-5 w-5 text-primary" />
+                        </div>
+                        <div className="flex-1">
+                          <p className="font-medium">{existingProfile.display_name}</p>
+                          <p className="text-sm text-muted-foreground">Seu perfil existente</p>
+                        </div>
+                      </div>
+                    </div>
 
-                  <div className="space-y-2">
-                    <Label htmlFor="initialRating">Rating inicial</Label>
-                    <Input
-                      id="initialRating"
-                      type="number"
-                      value={initialRating}
-                      onChange={(e) => setInitialRating(Number(e.target.value))}
+                    <div className="space-y-2">
+                      <Label htmlFor="initialRating">Rating inicial</Label>
+                      <Input
+                        id="initialRating"
+                        type="number"
+                        value={initialRating}
+                        onChange={(e) => setInitialRating(Number(e.target.value))}
+                        disabled={isCreatingPlayer}
+                      />
+                      <p className="text-xs text-muted-foreground">
+                        Este é o rating padrão da competição
+                      </p>
+                    </div>
+
+                    <Button
+                      onClick={useExistingProfile}
                       disabled={isCreatingPlayer}
-                    />
-                    <p className="text-xs text-muted-foreground">
-                      Este é o rating padrão da competição
-                    </p>
+                      className="w-full glow-primary"
+                    >
+                      {isCreatingPlayer ? (
+                        <>
+                          <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                          Adicionando...
+                        </>
+                      ) : (
+                        <>
+                          <User className="h-4 w-4 mr-2" />
+                          Usar meu perfil existente
+                        </>
+                      )}
+                    </Button>
+
+                    <div className="relative">
+                      <div className="absolute inset-0 flex items-center">
+                        <span className="w-full border-t" />
+                      </div>
+                      <div className="relative flex justify-center text-xs uppercase">
+                        <span className="bg-background px-2 text-muted-foreground">ou</span>
+                      </div>
+                    </div>
+
+                    <div className="space-y-2">
+                      <Label htmlFor="playerName">Criar com outro nome</Label>
+                      <Input
+                        id="playerName"
+                        placeholder="Digite um novo nome"
+                        value={playerName}
+                        onChange={(e) => setPlayerName(e.target.value)}
+                        disabled={isCreatingPlayer}
+                      />
+                    </div>
+
+                    <Button
+                      variant="outline"
+                      onClick={createPlayerProfile}
+                      disabled={!playerName.trim() || playerName === existingProfile.display_name || isCreatingPlayer}
+                      className="w-full"
+                    >
+                      <UserPlus className="h-4 w-4 mr-2" />
+                      Criar com novo nome
+                    </Button>
+
+                    <Button
+                      variant="ghost"
+                      onClick={skipPlayerCreation}
+                      disabled={isCreatingPlayer}
+                      className="w-full"
+                    >
+                      Pular por agora
+                    </Button>
                   </div>
+                ) : (
+                  <div className="space-y-4">
+                    <div className="space-y-2">
+                      <Label htmlFor="playerName">Seu nome de jogador</Label>
+                      <Input
+                        id="playerName"
+                        placeholder="Digite seu nome"
+                        value={playerName}
+                        onChange={(e) => setPlayerName(e.target.value)}
+                        disabled={isCreatingPlayer}
+                      />
+                    </div>
 
-                  <Button
-                    onClick={createPlayerProfile}
-                    disabled={!playerName.trim() || isCreatingPlayer}
-                    className="w-full glow-primary"
-                  >
-                    {isCreatingPlayer ? (
-                      <>
-                        <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-                        Criando...
-                      </>
-                    ) : (
-                      <>
-                        <UserPlus className="h-4 w-4 mr-2" />
-                        Criar meu jogador
-                      </>
-                    )}
-                  </Button>
+                    <div className="space-y-2">
+                      <Label htmlFor="initialRating">Rating inicial</Label>
+                      <Input
+                        id="initialRating"
+                        type="number"
+                        value={initialRating}
+                        onChange={(e) => setInitialRating(Number(e.target.value))}
+                        disabled={isCreatingPlayer}
+                      />
+                      <p className="text-xs text-muted-foreground">
+                        Este é o rating padrão da competição
+                      </p>
+                    </div>
 
-                  <Button
-                    variant="ghost"
-                    onClick={skipPlayerCreation}
-                    disabled={isCreatingPlayer}
-                    className="w-full"
-                  >
-                    Pular por agora
-                  </Button>
-                </div>
+                    <Button
+                      onClick={createPlayerProfile}
+                      disabled={!playerName.trim() || isCreatingPlayer}
+                      className="w-full glow-primary"
+                    >
+                      {isCreatingPlayer ? (
+                        <>
+                          <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                          Criando...
+                        </>
+                      ) : (
+                        <>
+                          <UserPlus className="h-4 w-4 mr-2" />
+                          Criar meu jogador
+                        </>
+                      )}
+                    </Button>
+
+                    <Button
+                      variant="ghost"
+                      onClick={skipPlayerCreation}
+                      disabled={isCreatingPlayer}
+                      className="w-full"
+                    >
+                      Pular por agora
+                    </Button>
+                  </div>
+                )}
               </div>
             )}
 
