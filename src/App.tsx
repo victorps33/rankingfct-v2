@@ -12,6 +12,7 @@ import Matches from "./pages/Matches";
 import Players from "./pages/Players";
 import PlayerDetail from "./pages/PlayerDetail";
 import Settings from "./pages/Settings";
+import JoinCompetition from "./pages/JoinCompetition";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -38,6 +39,7 @@ function AppRoutes() {
   return (
     <Routes>
       <Route path="/auth" element={<Auth />} />
+      <Route path="/join/:token" element={<JoinCompetition />} />
       <Route path="/" element={<Navigate to="/leaderboard" replace />} />
       <Route path="/leaderboard" element={<ProtectedRoute><Leaderboard /></ProtectedRoute>} />
       <Route path="/matches" element={<ProtectedRoute><Matches /></ProtectedRoute>} />
