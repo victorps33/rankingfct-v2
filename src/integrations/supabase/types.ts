@@ -400,7 +400,7 @@ export type Database = {
     Functions: {
       cleanup_invite_attempts: { Args: never; Returns: undefined }
       create_global_profile: {
-        Args: { _display_name: string; _phone?: string }
+        Args: { _display_name: string }
         Returns: {
           created_at: string
           display_name: string
