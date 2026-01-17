@@ -1,7 +1,7 @@
 import { ReactNode, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { Trophy, Swords, Users, Settings, LogOut, Menu, X, ChevronDown } from 'lucide-react';
+import { Trophy, Swords, Users, Settings, LogOut, Menu, X, ChevronDown, Award } from 'lucide-react';
 import logoFct from '@/assets/logo-fct.png';
 import { useAuth } from '@/contexts/AuthContext';
 import { useCompetition } from '@/contexts/CompetitionContext';
@@ -20,6 +20,7 @@ interface AppLayoutProps {
 
 const navItems = [
   { path: '/leaderboard', label: 'Ranking', icon: Trophy },
+  { path: '/highlights', label: 'Destaques', icon: Award },
   { path: '/matches', label: 'Partidas', icon: Swords },
   { path: '/players', label: 'Jogadores', icon: Users },
   { path: '/settings', label: 'Config', icon: Settings },
