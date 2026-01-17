@@ -263,7 +263,7 @@ export default function WeeklyHighlights() {
             <CardHeader className="pb-3">
               <CardTitle className="flex items-center gap-2 text-lg">
                 <TrendingUp className="h-5 w-5 text-win" />
-                Maiores Ganhos de Rating
+                Mais Pontos Ganhos
               </CardTitle>
             </CardHeader>
             <CardContent>
