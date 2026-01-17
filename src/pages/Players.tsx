@@ -67,7 +67,8 @@ export default function Players() {
     }, 300);
 
     return () => clearTimeout(timer);
-  }, [searchQuery, activeTab, players, searchProfiles]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [searchQuery, activeTab, players]);
 
   const resetForm = () => {
     setSearchQuery('');
