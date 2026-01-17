@@ -416,6 +416,7 @@ export type Database = {
         Args: { _competition_id: string; _user_id: string }
         Returns: boolean
       }
+      is_own_profile: { Args: { _profile_id: string }; Returns: boolean }
       use_invite: { Args: { invite_token: string }; Returns: string }
     }
     Enums: {
