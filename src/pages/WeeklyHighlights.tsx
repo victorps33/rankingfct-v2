@@ -339,7 +339,7 @@ export default function WeeklyHighlights() {
             <CardHeader className="pb-3">
               <CardTitle className="flex items-center gap-2 text-lg">
                 <Trophy className="h-5 w-5 text-gold" />
-                Mais Vitórias na Semana
+                Mais Vitórias
               </CardTitle>
             </CardHeader>
             <CardContent>
