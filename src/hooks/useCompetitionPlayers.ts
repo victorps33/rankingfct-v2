@@ -7,7 +7,6 @@ export interface GlobalProfile {
   id: string;
   user_id: string | null;
   display_name: string;
-  phone: string | null;
   created_at: string;
 }
 
@@ -84,14 +83,12 @@ export function useCompetitionPlayers() {
 
       if (error) throw error;
       
-      // Return with phone as null since the view doesn't include it
       const results = (data || []) as Array<{ id: string; user_id: string | null; display_name: string; created_at: string }>;
       return results.map(p => ({ 
         id: p.id,
         user_id: p.user_id,
         display_name: p.display_name,
         created_at: p.created_at,
-        phone: null 
       }));
     } catch (error) {
       console.error('Error searching profiles:', error);
@@ -99,12 +96,11 @@ export function useCompetitionPlayers() {
     }
   };
 
-  const createProfile = async (displayName: string, phone?: string): Promise<GlobalProfile | null> => {
+  const createProfile = async (displayName: string): Promise<GlobalProfile | null> => {
     try {
       // Use RPC function to create profile (bypasses RLS issues)
       const { data, error } = await supabase.rpc('create_global_profile', {
         _display_name: displayName.trim(),
-        _phone: phone?.trim() || null,
       });
 
       if (error) throw error;
@@ -117,7 +113,6 @@ export function useCompetitionPlayers() {
         id: profile.id,
         user_id: profile.user_id,
         display_name: profile.display_name,
-        phone: null, // Phone is not returned for privacy
         created_at: profile.created_at,
       } as GlobalProfile;
     } catch (error: any) {
