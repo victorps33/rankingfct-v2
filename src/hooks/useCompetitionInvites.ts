@@ -16,11 +16,15 @@ export interface CompetitionInvite {
 }
 
 function generateToken(): string {
-  // Use cryptographically secure random generation
-  const array = new Uint8Array(24);
+  // Use cryptographically secure random generation with 256 bits of entropy
+  const array = new Uint8Array(32); // 32 bytes = 256 bits
   crypto.getRandomValues(array);
   // Convert to base64url-safe string (no +, /, or =)
-  return Array.from(array, byte => byte.toString(16).padStart(2, '0')).join('').slice(0, 32);
+  const base64 = btoa(String.fromCharCode(...array));
+  return base64
+    .replace(/\+/g, '-')
+    .replace(/\//g, '_')
+    .replace(/=/g, '');
 }
 
 export function useCompetitionInvites() {
