@@ -91,8 +91,6 @@ export default function Auth() {
             transition={{ delay: 0.2, type: 'spring', stiffness: 200 }}
             className="h-24 w-24 rounded-2xl object-cover mb-4 glow-primary"
           />
-          <h1 className="text-3xl font-bold text-gradient">FCT</h1>
-          <p className="text-muted-foreground mt-2">Sistema de ranking para competições</p>
         </div>
 
         {/* Auth Card */}
