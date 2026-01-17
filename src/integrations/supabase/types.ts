@@ -399,25 +399,15 @@ export type Database = {
     }
     Functions: {
       cleanup_invite_attempts: { Args: never; Returns: undefined }
-      create_global_profile:
-        | {
-            Args: { _display_name: string }
-            Returns: {
-              created_at: string
-              display_name: string
-              id: string
-              user_id: string
-            }[]
-          }
-        | {
-            Args: { _display_name: string; _phone?: string }
-            Returns: {
-              created_at: string
-              display_name: string
-              id: string
-              user_id: string
-            }[]
-          }
+      create_global_profile: {
+        Args: { _display_name: string; _phone?: string }
+        Returns: {
+          created_at: string
+          display_name: string
+          id: string
+          user_id: string
+        }[]
+      }
       is_competition_admin: {
         Args: { _competition_id: string; _user_id: string }
         Returns: boolean
