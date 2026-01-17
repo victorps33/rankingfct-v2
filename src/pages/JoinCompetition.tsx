@@ -25,6 +25,7 @@ export default function JoinCompetition() {
   const [isCreatingPlayer, setIsCreatingPlayer] = useState(false);
   const [existingProfile, setExistingProfile] = useState<{ id: string; display_name: string } | null>(null);
   const [isCheckingProfile, setIsCheckingProfile] = useState(false);
+  const [profileCompetitions, setProfileCompetitions] = useState<{ id: string; name: string }[]>([]);
 
   useEffect(() => {
     if (authLoading) return;
@@ -106,6 +107,19 @@ export default function JoinCompetition() {
       if (!error && profile) {
         setExistingProfile(profile);
         setPlayerName(profile.display_name);
+
+        // Fetch competitions where this profile is already a player
+        const { data: playerCompetitions } = await supabase
+          .from('competition_players')
+          .select('competition_id, competitions(id, name)')
+          .eq('profile_id', profile.id);
+
+        if (playerCompetitions) {
+          const comps = playerCompetitions
+            .map((pc: any) => pc.competitions)
+            .filter((c: any) => c !== null);
+          setProfileCompetitions(comps);
+        }
       }
     } catch (err) {
       console.error('Error checking existing profile:', err);
@@ -318,6 +332,26 @@ export default function JoinCompetition() {
                           <p className="text-sm text-muted-foreground">Seu perfil existente</p>
                         </div>
                       </div>
+
+                      {/* Competitions where profile is registered */}
+                      {profileCompetitions.length > 0 && (
+                        <div className="mt-3 pt-3 border-t border-primary/20">
+                          <p className="text-xs text-muted-foreground mb-2">
+                            Competições com este perfil:
+                          </p>
+                          <div className="flex flex-wrap gap-1">
+                            {profileCompetitions.map((comp) => (
+                              <span
+                                key={comp.id}
+                                className="inline-flex items-center px-2 py-0.5 rounded-full text-xs bg-primary/10 text-primary"
+                              >
+                                <Trophy className="h-3 w-3 mr-1" />
+                                {comp.name}
+                              </span>
+                            ))}
+                          </div>
+                        </div>
+                      )}
                     </div>
 
                     <div className="space-y-2">
