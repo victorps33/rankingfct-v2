@@ -218,7 +218,7 @@ export function PlayerCard({
                 )}
                 {mostPlayed && (
                   <span className="text-muted-foreground text-xs ml-auto">
-                    Rival: <span className="font-medium text-foreground">{mostPlayed.name}</span> ({mostPlayed.count}x)
+                    + jogado: <span className="font-medium text-foreground">{mostPlayed.name}</span> ({mostPlayed.count}x)
                   </span>
                 )}
               </div>
