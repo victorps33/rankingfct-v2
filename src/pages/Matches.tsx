@@ -1,23 +1,29 @@
 import { useState } from 'react';
 import { motion } from 'framer-motion';
-import { Swords, Plus, Calendar, Trash2, ArrowRightLeft } from 'lucide-react';
+import { Swords, Plus, Calendar, Trash2, ArrowRightLeft, ChevronDown } from 'lucide-react';
 import { format } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 import { useNewMatches, MatchWithPlayers } from '@/hooks/useNewMatches';
 import { useCompetitionPlayers } from '@/hooks/useCompetitionPlayers';
 import { useCompetition } from '@/contexts/CompetitionContext';
 import { useCompetitionMembers } from '@/hooks/useCompetitionMembers';
-import { getMatchResult, formatDelta } from '@/lib/elo';
+import { getMatchResultFromSets, getMatchResult, formatDelta, formatSetDetails, SetDetail, ALLOWED_SETS } from '@/lib/elo';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
+import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
+import { Switch } from '@/components/ui/switch';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogFooter } from '@/components/ui/dialog';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 import { Skeleton } from '@/components/ui/skeleton';
 import { cn } from '@/lib/utils';
 import { Link } from 'react-router-dom';
+
+// Valid set combinations for dropdown
+const SET_OPTIONS = ALLOWED_SETS.map(s => `${s.a}-${s.b}`);
 
 export default function Matches() {
   const { currentCompetition } = useCompetition();
@@ -28,25 +34,58 @@ export default function Matches() {
   const [dialogOpen, setDialogOpen] = useState(false);
   const [playerAId, setPlayerAId] = useState('');
   const [playerBId, setPlayerBId] = useState('');
-  const [scoreA, setScoreA] = useState(0);
-  const [scoreB, setScoreB] = useState(0);
+  const [setsScore, setSetsScore] = useState('2-0');
   const [notes, setNotes] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [filterPlayerId, setFilterPlayerId] = useState<string>('all');
+  
+  // Set details state
+  const [showSetDetails, setShowSetDetails] = useState(false);
+  const [setDetails, setSetDetails] = useState<SetDetail[]>([]);
 
   const resetForm = () => {
     setPlayerAId('');
     setPlayerBId('');
-    setScoreA(0);
-    setScoreB(0);
+    setSetsScore('2-0');
     setNotes('');
+    setShowSetDetails(false);
+    setSetDetails([]);
+  };
+
+  const handleSetsScoreChange = (value: string) => {
+    setSetsScore(value);
+    // Update set details based on the new score
+    const [a, b] = value.split('-').map(Number);
+    const totalSets = a + b;
+    
+    // Resize set details array
+    const newDetails: SetDetail[] = [];
+    for (let i = 0; i < totalSets; i++) {
+      newDetails.push(setDetails[i] || {
+        setNumber: i + 1,
+        gamesA: 0,
+        gamesB: 0,
+        tiebreakA: null,
+        tiebreakB: null,
+      });
+    }
+    setSetDetails(newDetails);
+  };
+
+  const updateSetDetail = (index: number, field: keyof SetDetail, value: number | null) => {
+    const newDetails = [...setDetails];
+    newDetails[index] = { ...newDetails[index], [field]: value };
+    setSetDetails(newDetails);
   };
 
   const handleSubmit = async () => {
     if (!playerAId || !playerBId) return;
     setSubmitting(true);
     
-    const result = await createMatch(playerAId, playerBId, scoreA, scoreB, new Date(), notes);
+    const [setsA, setsB] = setsScore.split('-').map(Number);
+    const details = showSetDetails && setDetails.length > 0 ? setDetails : undefined;
+    
+    const result = await createMatch(playerAId, playerBId, setsA, setsB, new Date(), notes, details);
     
     if (result) {
       resetForm();
@@ -84,6 +123,9 @@ export default function Matches() {
     );
   }
 
+  const [currentSetsA, currentSetsB] = setsScore.split('-').map(Number);
+  const totalSets = currentSetsA + currentSetsB;
+
   return (
     <div className="space-y-6">
       {/* Header */}
@@ -103,7 +145,7 @@ export default function Matches() {
               Nova Partida
             </Button>
           </DialogTrigger>
-          <DialogContent className="glass max-w-md">
+          <DialogContent className="glass max-w-md max-h-[90vh] overflow-y-auto">
             <DialogHeader>
               <DialogTitle>Registrar Partida</DialogTitle>
             </DialogHeader>
@@ -148,36 +190,49 @@ export default function Matches() {
                 </div>
               </div>
 
-              {/* Score */}
+              {/* Sets Score */}
               <div className="space-y-2">
-                <Label>Placar</Label>
-                <div className="grid grid-cols-3 gap-2 items-center">
-                  <Select value={scoreA.toString()} onValueChange={v => setScoreA(parseInt(v))}>
-                    <SelectTrigger>
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {[0, 1, 2].map(n => (
-                        <SelectItem key={n} value={n.toString()}>{n}</SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                  <div className="text-center font-bold text-2xl text-muted-foreground">×</div>
-                  <Select value={scoreB.toString()} onValueChange={v => setScoreB(parseInt(v))}>
-                    <SelectTrigger>
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {[0, 1, 2].map(n => (
-                        <SelectItem key={n} value={n.toString()}>{n}</SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </div>
+                <Label>Placar (Sets)</Label>
+                <Select value={setsScore} onValueChange={handleSetsScoreChange}>
+                  <SelectTrigger>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {SET_OPTIONS.map(option => (
+                      <SelectItem key={option} value={option}>
+                        {option.replace('-', ' × ')}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
                 <p className="text-xs text-muted-foreground">
-                  Placares válidos: 1-0, 2-0, 2-1, 1-1 (e inversos)
+                  {currentSetsA === currentSetsB ? 'Empate: rating não será alterado' : 
+                    currentSetsA > currentSetsB ? 'Jogador A venceu' : 'Jogador B venceu'}
                 </p>
               </div>
+
+              {/* Set Details (Collapsible) */}
+              <Collapsible open={showSetDetails} onOpenChange={setShowSetDetails}>
+                <CollapsibleTrigger asChild>
+                  <Button variant="ghost" className="w-full justify-between p-0 h-auto hover:bg-transparent">
+                    <span className="text-sm text-muted-foreground">Detalhes dos sets (games)</span>
+                    <ChevronDown className={cn(
+                      "h-4 w-4 text-muted-foreground transition-transform",
+                      showSetDetails && "rotate-180"
+                    )} />
+                  </Button>
+                </CollapsibleTrigger>
+                <CollapsibleContent className="space-y-3 pt-3">
+                  {Array.from({ length: totalSets }, (_, i) => (
+                    <SetDetailInput
+                      key={i}
+                      setNumber={i + 1}
+                      detail={setDetails[i] || { setNumber: i + 1, gamesA: 0, gamesB: 0, tiebreakA: null, tiebreakB: null }}
+                      onChange={(field, value) => updateSetDetail(i, field, value)}
+                    />
+                  ))}
+                </CollapsibleContent>
+              </Collapsible>
 
               {/* Notes */}
               <div className="space-y-2">
@@ -256,6 +311,82 @@ export default function Matches() {
   );
 }
 
+function SetDetailInput({
+  setNumber,
+  detail,
+  onChange,
+}: {
+  setNumber: number;
+  detail: SetDetail;
+  onChange: (field: keyof SetDetail, value: number | null) => void;
+}) {
+  const [hasTiebreak, setHasTiebreak] = useState(detail.tiebreakA != null);
+
+  const handleTiebreakToggle = (checked: boolean) => {
+    setHasTiebreak(checked);
+    if (!checked) {
+      onChange('tiebreakA', null);
+      onChange('tiebreakB', null);
+    }
+  };
+
+  return (
+    <div className="p-3 rounded-lg bg-muted/30 space-y-2">
+      <div className="flex items-center justify-between">
+        <span className="text-sm font-medium">Set {setNumber}</span>
+        <div className="flex items-center gap-2">
+          <span className="text-xs text-muted-foreground">Tie-break</span>
+          <Switch checked={hasTiebreak} onCheckedChange={handleTiebreakToggle} />
+        </div>
+      </div>
+      
+      <div className="grid grid-cols-3 gap-2 items-center">
+        <Input
+          type="number"
+          min={0}
+          max={7}
+          value={detail.gamesA || ''}
+          onChange={e => onChange('gamesA', parseInt(e.target.value) || 0)}
+          placeholder="Games A"
+          className="text-center"
+        />
+        <span className="text-center text-muted-foreground">-</span>
+        <Input
+          type="number"
+          min={0}
+          max={7}
+          value={detail.gamesB || ''}
+          onChange={e => onChange('gamesB', parseInt(e.target.value) || 0)}
+          placeholder="Games B"
+          className="text-center"
+        />
+      </div>
+
+      {hasTiebreak && (
+        <div className="grid grid-cols-3 gap-2 items-center">
+          <Input
+            type="number"
+            min={0}
+            value={detail.tiebreakA ?? ''}
+            onChange={e => onChange('tiebreakA', e.target.value ? parseInt(e.target.value) : null)}
+            placeholder="TB A"
+            className="text-center text-sm"
+          />
+          <span className="text-center text-xs text-muted-foreground">Tie-break</span>
+          <Input
+            type="number"
+            min={0}
+            value={detail.tiebreakB ?? ''}
+            onChange={e => onChange('tiebreakB', e.target.value ? parseInt(e.target.value) : null)}
+            placeholder="TB B"
+            className="text-center text-sm"
+          />
+        </div>
+      )}
+    </div>
+  );
+}
+
 function MatchCard({
   match,
   index,
@@ -267,9 +398,19 @@ function MatchCard({
   onDelete: (id: string) => Promise<void>;
   isAdmin: boolean;
 }) {
-  const result = getMatchResult(match.score_a, match.score_b);
+  // Use sets if available, otherwise fall back to score for legacy matches
+  const setsA = match.sets_a ?? match.score_a;
+  const setsB = match.sets_b ?? match.score_b;
+  const hasSets = match.sets_a != null && match.sets_b != null;
+  
+  const result = hasSets 
+    ? getMatchResultFromSets(setsA, setsB)
+    : getMatchResult(match.score_a, match.score_b);
+  
   const deltaA = formatDelta(match.delta_a);
   const deltaB = formatDelta(-match.delta_a);
+  
+  const setDetailsStr = formatSetDetails(match.set_details);
 
   return (
     <motion.div
@@ -292,59 +433,68 @@ function MatchCard({
             </div>
 
             {/* Match Info */}
-            <div className="flex-1 flex items-center justify-center gap-3">
-              {/* Player A */}
-              <div className="flex-1 text-right">
-                <Link
-                  to={`/players/${match.player_a.id}`}
-                  className="font-semibold hover:text-primary transition-colors"
-                >
-                  {match.player_a.profile?.display_name || 'Jogador'}
-                </Link>
-                <div className="text-sm text-muted-foreground">
-                  {match.rating_before_a} → {match.rating_after_a}
-                  <span className={cn('ml-1', deltaA.colorClass)}>({deltaA.text})</span>
+            <div className="flex-1 flex flex-col items-center gap-1">
+              <div className="flex items-center justify-center gap-3 w-full">
+                {/* Player A */}
+                <div className="flex-1 text-right">
+                  <Link
+                    to={`/players/${match.player_a.id}`}
+                    className="font-semibold hover:text-primary transition-colors"
+                  >
+                    {match.player_a.profile?.display_name || 'Jogador'}
+                  </Link>
+                  <div className="text-sm text-muted-foreground">
+                    {match.rating_before_a} → {match.rating_after_a}
+                    <span className={cn('ml-1', deltaA.colorClass)}>({deltaA.text})</span>
+                  </div>
+                </div>
+
+                {/* Score (Sets) */}
+                <div className="flex items-center gap-2">
+                  <span
+                    className={cn(
+                      'score-display',
+                      result === 'win' && 'text-win',
+                      result === 'loss' && 'text-loss',
+                      result === 'draw' && 'text-draw'
+                    )}
+                  >
+                    {setsA}
+                  </span>
+                  <span className="text-muted-foreground text-2xl">:</span>
+                  <span
+                    className={cn(
+                      'score-display',
+                      result === 'loss' && 'text-win',
+                      result === 'win' && 'text-loss',
+                      result === 'draw' && 'text-draw'
+                    )}
+                  >
+                    {setsB}
+                  </span>
+                </div>
+
+                {/* Player B */}
+                <div className="flex-1 text-left">
+                  <Link
+                    to={`/players/${match.player_b.id}`}
+                    className="font-semibold hover:text-primary transition-colors"
+                  >
+                    {match.player_b.profile?.display_name || 'Jogador'}
+                  </Link>
+                  <div className="text-sm text-muted-foreground">
+                    {match.rating_before_b} → {match.rating_after_b}
+                    <span className={cn('ml-1', deltaB.colorClass)}>({deltaB.text})</span>
+                  </div>
                 </div>
               </div>
 
-              {/* Score */}
-              <div className="flex items-center gap-2">
-                <span
-                  className={cn(
-                    'score-display',
-                    result === 'win' && 'text-win',
-                    result === 'loss' && 'text-loss',
-                    result === 'draw' && 'text-draw'
-                  )}
-                >
-                  {match.score_a}
-                </span>
-                <span className="text-muted-foreground text-2xl">:</span>
-                <span
-                  className={cn(
-                    'score-display',
-                    result === 'loss' && 'text-win',
-                    result === 'win' && 'text-loss',
-                    result === 'draw' && 'text-draw'
-                  )}
-                >
-                  {match.score_b}
-                </span>
-              </div>
-
-              {/* Player B */}
-              <div className="flex-1 text-left">
-                <Link
-                  to={`/players/${match.player_b.id}`}
-                  className="font-semibold hover:text-primary transition-colors"
-                >
-                  {match.player_b.profile?.display_name || 'Jogador'}
-                </Link>
-                <div className="text-sm text-muted-foreground">
-                  {match.rating_before_b} → {match.rating_after_b}
-                  <span className={cn('ml-1', deltaB.colorClass)}>({deltaB.text})</span>
-                </div>
-              </div>
+              {/* Set Details (Games) */}
+              {setDetailsStr && (
+                <p className="text-xs text-muted-foreground">
+                  Sets: {setDetailsStr}
+                </p>
+              )}
             </div>
 
             {/* Actions */}
