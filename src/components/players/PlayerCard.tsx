@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { User, Trash2, TrendingUp, Swords, ChevronDown, Pencil } from 'lucide-react';
+import { Trash2, TrendingUp, Swords, ChevronDown, Pencil } from 'lucide-react';
 import { format } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 import { Card, CardContent } from '@/components/ui/card';
@@ -100,9 +100,6 @@ export function PlayerCard({
           >
             <div className="flex items-start justify-between mb-3">
               <div className="flex items-center gap-3 flex-1">
-                <div className="h-12 w-12 rounded-xl bg-secondary flex items-center justify-center">
-                  <User className="h-6 w-6 text-muted-foreground" />
-                </div>
                 <div className="min-w-0 flex-1">
                   <Link 
                     to={`/players/${player.id}`}
@@ -111,7 +108,7 @@ export function PlayerCard({
                   >
                     {player.profile?.display_name || 'Jogador'}
                   </Link>
-                  <div className="rating-badge bg-rating-badge text-rating-badge-foreground inline-block">
+                  <div className="rating-badge bg-rating-badge text-rating-badge-foreground inline-block mt-1">
                     {player.current_rating}
                   </div>
                 </div>

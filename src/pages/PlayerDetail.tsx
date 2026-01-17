@@ -1,6 +1,6 @@
 import { useParams, Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { ArrowLeft, User, TrendingUp, Trophy, Swords, XCircle } from 'lucide-react';
+import { ArrowLeft, TrendingUp, Trophy, Swords, XCircle, User } from 'lucide-react';
 import { format } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 import { useCompetitionPlayers } from '@/hooks/useCompetitionPlayers';
@@ -73,9 +73,6 @@ export default function PlayerDetail() {
         <Card className="glass">
           <CardContent className="p-6">
             <div className="flex flex-col sm:flex-row items-start sm:items-center gap-6">
-              <div className="h-20 w-20 rounded-2xl bg-secondary flex items-center justify-center">
-                <User className="h-10 w-10 text-muted-foreground" />
-              </div>
               <div className="flex-1">
                 <h1 className="text-3xl font-bold">{player.profile?.display_name || 'Jogador'}</h1>
               </div>
