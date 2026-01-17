@@ -199,6 +199,31 @@ export function useCompetitionPlayers() {
     }
   };
 
+  const updateProfile = async (profileId: string, displayName: string): Promise<boolean> => {
+    try {
+      const { error } = await supabase
+        .from('global_profiles')
+        .update({ display_name: displayName.trim() })
+        .eq('id', profileId);
+
+      if (error) throw error;
+
+      setPlayers(prev =>
+        prev.map(p => 
+          p.profile_id === profileId 
+            ? { ...p, profile: { ...p.profile, display_name: displayName.trim() } }
+            : p
+        )
+      );
+      
+      toast.success('Perfil atualizado!');
+      return true;
+    } catch (error: any) {
+      toast.error('Erro ao atualizar perfil: ' + error.message);
+      return false;
+    }
+  };
+
   return {
     players,
     loading,
@@ -207,6 +232,7 @@ export function useCompetitionPlayers() {
     addPlayerToCompetition,
     removePlayerFromCompetition,
     updatePlayerRating,
+    updateProfile,
     refreshPlayers: fetchPlayers,
   };
 }

@@ -1,11 +1,14 @@
 import { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { User, Trash2, TrendingUp, Swords, ChevronDown, Calendar } from 'lucide-react';
+import { User, Trash2, TrendingUp, Swords, ChevronDown, Pencil } from 'lucide-react';
 import { format } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { Link } from 'react-router-dom';
 import { cn } from '@/lib/utils';
 import { CompetitionPlayerWithProfile } from '@/hooks/useCompetitionPlayers';
@@ -32,6 +35,7 @@ interface PlayerCardProps {
   index: number;
   isAdmin: boolean;
   onRemove: (playerId: string) => void;
+  onUpdateProfile?: (profileId: string, displayName: string) => Promise<boolean>;
 }
 
 export function PlayerCard({
@@ -42,12 +46,26 @@ export function PlayerCard({
   index,
   isAdmin,
   onRemove,
+  onUpdateProfile,
 }: PlayerCardProps) {
   const [isExpanded, setIsExpanded] = useState(false);
+  const [editDialogOpen, setEditDialogOpen] = useState(false);
+  const [editName, setEditName] = useState(player.profile?.display_name || '');
+  const [saving, setSaving] = useState(false);
   
   const winRate = stats.games > 0 
     ? Math.round((stats.wins / stats.games) * 100) 
     : 0;
+
+  const handleSaveProfile = async () => {
+    if (!editName.trim() || !onUpdateProfile) return;
+    setSaving(true);
+    const success = await onUpdateProfile(player.profile_id, editName.trim());
+    setSaving(false);
+    if (success) {
+      setEditDialogOpen(false);
+    }
+  };
 
   return (
     <motion.div
@@ -95,6 +113,17 @@ export function PlayerCard({
                   className="flex gap-1 ml-2"
                   onClick={(e) => e.stopPropagation()}
                 >
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    className="text-muted-foreground hover:text-primary"
+                    onClick={() => {
+                      setEditName(player.profile?.display_name || '');
+                      setEditDialogOpen(true);
+                    }}
+                  >
+                    <Pencil className="h-4 w-4" />
+                  </Button>
                   <AlertDialog>
                     <AlertDialogTrigger asChild>
                       <Button
@@ -218,6 +247,38 @@ export function PlayerCard({
           </AnimatePresence>
         </CardContent>
       </Card>
+
+      {/* Edit Profile Dialog */}
+      <Dialog open={editDialogOpen} onOpenChange={setEditDialogOpen}>
+        <DialogContent className="glass max-w-sm">
+          <DialogHeader>
+            <DialogTitle>Editar Perfil</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-4 py-4">
+            <div className="space-y-2">
+              <Label htmlFor="edit-name">Nome</Label>
+              <Input
+                id="edit-name"
+                value={editName}
+                onChange={(e) => setEditName(e.target.value)}
+                placeholder="Nome do jogador"
+              />
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="ghost" onClick={() => setEditDialogOpen(false)}>
+              Cancelar
+            </Button>
+            <Button 
+              onClick={handleSaveProfile}
+              disabled={!editName.trim() || saving}
+              className="glow-primary"
+            >
+              {saving ? 'Salvando...' : 'Salvar'}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </motion.div>
   );
 }
