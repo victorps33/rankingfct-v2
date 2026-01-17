@@ -16,12 +16,11 @@ export interface CompetitionInvite {
 }
 
 function generateToken(): string {
-  const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
-  let result = '';
-  for (let i = 0; i < 16; i++) {
-    result += chars.charAt(Math.floor(Math.random() * chars.length));
-  }
-  return result;
+  // Use cryptographically secure random generation
+  const array = new Uint8Array(24);
+  crypto.getRandomValues(array);
+  // Convert to base64url-safe string (no +, /, or =)
+  return Array.from(array, byte => byte.toString(16).padStart(2, '0')).join('').slice(0, 32);
 }
 
 export function useCompetitionInvites() {

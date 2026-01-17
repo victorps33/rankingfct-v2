@@ -65,6 +65,12 @@ export function useCompetitionPlayers() {
   const searchProfiles = async (query: string): Promise<GlobalProfile[]> => {
     if (!query.trim()) return [];
 
+    // Escape ILIKE special characters to prevent pattern injection
+    const escapedQuery = query.trim()
+      .replace(/\\/g, '\\\\')  // Escape backslashes first
+      .replace(/%/g, '\\%')    // Escape percent signs
+      .replace(/_/g, '\\_');   // Escape underscores
+
     try {
       // Query the secure public view that excludes phone numbers
       // The view global_profiles_public provides database-level protection
@@ -72,7 +78,7 @@ export function useCompetitionPlayers() {
       const { data, error } = await (supabase
         .from('global_profiles_public') as any)
         .select('id, user_id, display_name, created_at')
-        .ilike('display_name', `%${query}%`)
+        .ilike('display_name', `%${escapedQuery}%`)
         .limit(10);
 
       if (error) throw error;
