@@ -97,26 +97,29 @@ export function useCompetitionPlayers() {
   };
 
   const createProfile = async (displayName: string): Promise<GlobalProfile | null> => {
+    const name = displayName.trim();
+    if (!name) {
+      toast.error('Nome inválido');
+      return null;
+    }
+
     try {
-      // Use RPC function to create profile (bypasses RLS issues)
-      const { data, error } = await supabase.rpc('create_global_profile', {
-        _display_name: displayName.trim(),
-      });
+      // IMPORTANT:
+      // - When an admin creates a new "player profile" (not necessarily a registered user),
+      //   we must NOT tie it to the current authenticated user.
+      // - Otherwise, the unique constraint (global_profiles_user_id_key) would prevent creating
+      //   more than one profile per user.
+      const { data, error } = await supabase
+        .from('global_profiles')
+        .insert({ display_name: name, user_id: null })
+        .select('id, user_id, display_name, created_at')
+        .single();
 
       if (error) throw error;
-      
-      // The function returns an array with one row
-      const profile = Array.isArray(data) && data.length > 0 ? data[0] : null;
-      if (!profile) throw new Error('Failed to create profile');
-      
-      return {
-        id: profile.id,
-        user_id: profile.user_id,
-        display_name: profile.display_name,
-        created_at: profile.created_at,
-      } as GlobalProfile;
+
+      return data as GlobalProfile;
     } catch (error: any) {
-      toast.error('Erro ao criar perfil: ' + error.message);
+      toast.error('Erro ao criar perfil: ' + (error?.message ?? 'Erro desconhecido'));
       return null;
     }
   };
