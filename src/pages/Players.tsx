@@ -1,5 +1,6 @@
 import { useState, useEffect, useMemo } from 'react';
 import { Users, Plus, Search, UserPlus } from 'lucide-react';
+import { toast } from 'sonner';
 import { useCompetitionPlayers, GlobalProfile } from '@/hooks/useCompetitionPlayers';
 import { useNewMatches } from '@/hooks/useNewMatches';
 import { useCompetition } from '@/contexts/CompetitionContext';
@@ -40,6 +41,9 @@ export default function Players() {
   
   // Create state
   const [newName, setNewName] = useState('');
+  const [nameSuggestions, setNameSuggestions] = useState<GlobalProfile[]>([]);
+  const [searchingName, setSearchingName] = useState(false);
+  const [duplicateInCompetition, setDuplicateInCompetition] = useState(false);
   
   // Common state
   const [initialRating, setInitialRating] = useState(currentCompetition?.initial_rating || 1000);
@@ -52,7 +56,7 @@ export default function Players() {
     }
   }, [currentCompetition]);
 
-  // Search profiles with debounce
+  // Search profiles with debounce (for "search" tab)
   useEffect(() => {
     if (activeTab !== 'search' || !searchQuery.trim()) {
       setSearchResults([]);
@@ -71,6 +75,33 @@ export default function Players() {
     return () => clearTimeout(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [searchQuery, activeTab, players]);
+
+  // Search for name suggestions when creating new profile (for "create" tab)
+  useEffect(() => {
+    if (activeTab !== 'create' || !newName.trim()) {
+      setNameSuggestions([]);
+      setDuplicateInCompetition(false);
+      return;
+    }
+
+    const timer = setTimeout(async () => {
+      setSearchingName(true);
+      const results = await searchProfiles(newName);
+      
+      // Check if name already exists in this competition
+      const existingProfileIds = new Set(players.map(p => p.profile_id));
+      const existingNames = new Set(players.map(p => p.profile?.display_name?.toLowerCase().trim()));
+      const isDuplicate = existingNames.has(newName.toLowerCase().trim());
+      setDuplicateInCompetition(isDuplicate);
+      
+      // Filter suggestions to only show profiles NOT already in competition
+      setNameSuggestions(results.filter(r => !existingProfileIds.has(r.id)));
+      setSearchingName(false);
+    }, 300);
+
+    return () => clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [newName, activeTab, players]);
 
   // Calculate most played opponent for each player
   const getMostPlayedOpponent = useMemo(() => {
@@ -101,6 +132,8 @@ export default function Players() {
     setSearchResults([]);
     setSelectedProfile(null);
     setNewName('');
+    setNameSuggestions([]);
+    setDuplicateInCompetition(false);
     setInitialRating(currentCompetition?.initial_rating || 1000);
     setActiveTab('search');
   };
@@ -118,6 +151,10 @@ export default function Players() {
 
   const handleCreateAndAdd = async () => {
     if (!newName.trim()) return;
+    if (duplicateInCompetition) {
+      toast.error('Já existe um jogador com esse nome nesta competição');
+      return;
+    }
     setSubmitting(true);
     
     const profile = await createProfile(newName.trim());
@@ -125,6 +162,14 @@ export default function Players() {
       await addPlayerToCompetition(profile.id, initialRating);
     }
     
+    resetForm();
+    setDialogOpen(false);
+    setSubmitting(false);
+  };
+
+  const handleSelectSuggestion = async (profile: GlobalProfile) => {
+    setSubmitting(true);
+    await addPlayerToCompetition(profile.id, initialRating);
     resetForm();
     setDialogOpen(false);
     setSubmitting(false);
@@ -258,9 +303,41 @@ export default function Players() {
                       value={newName}
                       onChange={e => setNewName(e.target.value)}
                       placeholder="Nome do jogador"
+                      className={duplicateInCompetition ? 'border-destructive' : ''}
                     />
+                    {duplicateInCompetition && (
+                      <p className="text-xs text-destructive">
+                        Já existe um jogador com esse nome nesta competição
+                      </p>
+                    )}
                   </div>
 
+                  {/* Show loading state */}
+                  {searchingName && (
+                    <div className="text-sm text-muted-foreground text-center py-2">
+                      Buscando perfis existentes...
+                    </div>
+                  )}
+
+                  {/* Suggestions from existing profiles */}
+                  {!searchingName && nameSuggestions.length > 0 && (
+                    <div className="space-y-2">
+                      <p className="text-xs text-muted-foreground">
+                        Perfis existentes encontrados (clique para adicionar):
+                      </p>
+                      <div className="space-y-2 max-h-32 overflow-y-auto">
+                        {nameSuggestions.map(profile => (
+                          <div
+                            key={profile.id}
+                            onClick={() => handleSelectSuggestion(profile)}
+                            className="p-2 rounded-lg cursor-pointer transition-colors bg-secondary/50 hover:bg-primary/20 hover:border-primary border border-transparent"
+                          >
+                            <p className="text-sm font-medium">{profile.display_name}</p>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
 
                   <div className="space-y-2">
                     <Label htmlFor="initial-rating-create">Rating Inicial</Label>
@@ -292,7 +369,7 @@ export default function Players() {
                 ) : (
                   <Button
                     onClick={handleCreateAndAdd}
-                    disabled={!newName.trim() || submitting}
+                    disabled={!newName.trim() || submitting || duplicateInCompetition}
                     className="glow-primary"
                   >
                     Criar e Adicionar
