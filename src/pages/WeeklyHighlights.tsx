@@ -281,20 +281,20 @@ export default function WeeklyHighlights() {
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.25 }}
         >
-          <Card className="bg-card border h-full">
-            <CardHeader className="pb-3">
-              <CardTitle className="flex items-center gap-2 text-lg">
+          <Card className="bg-card border h-full shadow-sm">
+            <CardHeader className="pb-2">
+              <CardTitle className="flex items-center gap-2 text-base font-semibold">
                 <TrendingUp className="h-5 w-5 text-win" />
                 Mais Pontos Ganhos
               </CardTitle>
             </CardHeader>
-            <CardContent>
+            <CardContent className="pt-0">
               {weeklyData.topGainers.length === 0 ? (
-                <p className="text-muted-foreground text-center py-6">
-                  Nenhum jogador subiu pontos esta semana
+                <p className="text-muted-foreground text-center py-6 text-sm">
+                  Nenhum jogador subiu pontos neste período
                 </p>
               ) : (
-                <div className="space-y-3">
+                <div className="space-y-1">
                   {weeklyData.topGainers.map((player, index) => (
                     <Link 
                       key={player.playerId}
@@ -302,13 +302,13 @@ export default function WeeklyHighlights() {
                       className="block"
                     >
                       <div className={cn(
-                        "flex items-center gap-3 p-3 rounded-lg transition-colors",
-                        "hover:bg-secondary/50",
-                        index === 0 && "bg-win/10 border border-win/20"
+                        "flex items-center gap-3 px-3 py-3 rounded-lg transition-all",
+                        "hover:bg-muted/50",
+                        index === 0 && "bg-win/10"
                       )}>
                         <div className={cn(
-                          "h-8 w-8 rounded-full flex items-center justify-center font-bold text-sm",
-                          index === 0 ? "bg-win text-white" : "bg-muted text-muted-foreground"
+                          "h-8 w-8 rounded-full flex items-center justify-center font-bold text-sm shrink-0",
+                          index === 0 ? "bg-win text-white" : "text-muted-foreground"
                         )}>
                           {index + 1}
                         </div>
@@ -316,7 +316,7 @@ export default function WeeklyHighlights() {
                           <p className="font-medium truncate">{player.name}</p>
                           <p className="text-xs text-muted-foreground">{player.games} jogos</p>
                         </div>
-                        <div className="flex items-center gap-1 text-win font-bold">
+                        <div className="flex items-center gap-1 text-win font-bold text-sm">
                           <ArrowUpRight className="h-4 w-4" />
                           +{player.ratingChange}
                         </div>
@@ -335,20 +335,20 @@ export default function WeeklyHighlights() {
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.3 }}
         >
-          <Card className="bg-card border h-full">
-            <CardHeader className="pb-3">
-              <CardTitle className="flex items-center gap-2 text-lg">
+          <Card className="bg-card border h-full shadow-sm">
+            <CardHeader className="pb-2">
+              <CardTitle className="flex items-center gap-2 text-base font-semibold">
                 <Trophy className="h-5 w-5 text-gold" />
                 Mais Vitórias
               </CardTitle>
             </CardHeader>
-            <CardContent>
+            <CardContent className="pt-0">
               {weeklyData.topWinners.length === 0 ? (
-                <p className="text-muted-foreground text-center py-6">
-                  Nenhuma vitória registrada esta semana
+                <p className="text-muted-foreground text-center py-6 text-sm">
+                  Nenhuma vitória registrada neste período
                 </p>
               ) : (
-                <div className="space-y-3">
+                <div className="space-y-1">
                   {weeklyData.topWinners.map((player, index) => (
                     <Link 
                       key={player.playerId}
@@ -356,13 +356,13 @@ export default function WeeklyHighlights() {
                       className="block"
                     >
                       <div className={cn(
-                        "flex items-center gap-3 p-3 rounded-lg transition-colors",
-                        "hover:bg-secondary/50",
-                        index === 0 && "bg-gold/10 border border-gold/20"
+                        "flex items-center gap-3 px-3 py-3 rounded-lg transition-all",
+                        "hover:bg-muted/50",
+                        index === 0 && "bg-gold/10"
                       )}>
                         <div className={cn(
-                          "h-8 w-8 rounded-full flex items-center justify-center font-bold text-sm",
-                          index === 0 ? "bg-gold text-white" : "bg-muted text-muted-foreground"
+                          "h-8 w-8 rounded-full flex items-center justify-center font-bold text-sm shrink-0",
+                          index === 0 ? "bg-gold text-white" : "text-muted-foreground"
                         )}>
                           {index + 1}
                         </div>
@@ -372,7 +372,7 @@ export default function WeeklyHighlights() {
                             {player.wins}V / {player.losses}D / {player.draws}E
                           </p>
                         </div>
-                        <div className="flex items-center gap-1 font-bold text-gold">
+                        <div className="flex items-center gap-1 font-bold text-gold text-sm">
                           <Trophy className="h-4 w-4" />
                           {player.wins}
                         </div>
@@ -391,20 +391,20 @@ export default function WeeklyHighlights() {
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.35 }}
         >
-          <Card className="bg-card border h-full">
-            <CardHeader className="pb-3">
-              <CardTitle className="flex items-center gap-2 text-lg">
-                <Swords className="h-5 w-5 text-primary" />
+          <Card className="bg-card border h-full shadow-sm">
+            <CardHeader className="pb-2">
+              <CardTitle className="flex items-center gap-2 text-base font-semibold">
+                <Swords className="h-5 w-5 text-win" />
                 Jogadores Mais Ativos
               </CardTitle>
             </CardHeader>
-            <CardContent>
+            <CardContent className="pt-0">
               {weeklyData.mostActive.length === 0 ? (
-                <p className="text-muted-foreground text-center py-6">
-                  Nenhuma partida registrada esta semana
+                <p className="text-muted-foreground text-center py-6 text-sm">
+                  Nenhuma partida registrada neste período
                 </p>
               ) : (
-                <div className="space-y-3">
+                <div className="space-y-1">
                   {weeklyData.mostActive.map((player, index) => (
                     <Link 
                       key={player.playerId}
@@ -412,19 +412,19 @@ export default function WeeklyHighlights() {
                       className="block"
                     >
                       <div className={cn(
-                        "flex items-center gap-3 p-3 rounded-lg transition-colors",
-                        "hover:bg-secondary/50",
-                        index === 0 && "bg-primary/10 border border-primary/20"
+                        "flex items-center gap-3 px-3 py-3 rounded-lg transition-all",
+                        "hover:bg-muted/50",
+                        index === 0 && "bg-win/10"
                       )}>
                         <div className={cn(
-                          "h-8 w-8 rounded-full flex items-center justify-center font-bold text-sm",
-                          index === 0 ? "bg-primary text-white" : "bg-muted text-muted-foreground"
+                          "h-8 w-8 rounded-full flex items-center justify-center font-bold text-sm shrink-0",
+                          index === 0 ? "bg-win text-white" : "text-muted-foreground"
                         )}>
                           {index + 1}
                         </div>
                         <div className="flex-1 min-w-0">
                           <p className="font-medium truncate">{player.name}</p>
-                          <p className="text-xs text-muted-foreground">
+                          <p className="text-xs">
                             {player.ratingChange >= 0 ? (
                               <span className="text-win">+{player.ratingChange} pts</span>
                             ) : (
@@ -432,7 +432,7 @@ export default function WeeklyHighlights() {
                             )}
                           </p>
                         </div>
-                        <div className="flex items-center gap-1 font-bold text-primary">
+                        <div className="flex items-center gap-1 font-bold text-win text-sm">
                           <Swords className="h-4 w-4" />
                           {player.games}
                         </div>
@@ -451,24 +451,24 @@ export default function WeeklyHighlights() {
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.4 }}
         >
-          <Card className="bg-card border h-full">
-            <CardHeader className="pb-3">
-              <CardTitle className="flex items-center gap-2 text-lg">
+          <Card className="bg-card border h-full shadow-sm">
+            <CardHeader className="pb-2">
+              <CardTitle className="flex items-center gap-2 text-base font-semibold">
                 <Clock className="h-5 w-5 text-loss" />
                 Há Mais Tempo Sem Jogar
               </CardTitle>
             </CardHeader>
-            <CardContent>
+            <CardContent className="pt-0">
               {weeklyData.longestWithoutGames.length === 0 ? (
-                <p className="text-muted-foreground text-center py-6">
+                <p className="text-muted-foreground text-center py-6 text-sm">
                   Nenhum jogador encontrado
                 </p>
               ) : (
-                <div className="space-y-3">
+                <div className="space-y-1">
                   {weeklyData.longestWithoutGames.map((player, index) => {
                     const daysSinceLastMatch = player.lastMatchDate
                       ? Math.floor((new Date().getTime() - player.lastMatchDate.getTime()) / (1000 * 60 * 60 * 24))
-                      : 0;
+                      : null;
                     
                     return (
                       <Link 
@@ -477,13 +477,13 @@ export default function WeeklyHighlights() {
                         className="block"
                       >
                         <div className={cn(
-                          "flex items-center gap-3 p-3 rounded-lg transition-colors",
-                          "hover:bg-secondary/50",
-                          index === 0 && "bg-loss/10 border border-loss/20"
+                          "flex items-center gap-3 px-3 py-3 rounded-lg transition-all",
+                          "hover:bg-muted/50",
+                          index === 0 && "bg-loss/10"
                         )}>
                           <div className={cn(
-                            "h-8 w-8 rounded-full flex items-center justify-center font-bold text-sm",
-                            index === 0 ? "bg-loss text-white" : "bg-muted text-muted-foreground"
+                            "h-8 w-8 rounded-full flex items-center justify-center font-bold text-sm shrink-0",
+                            index === 0 ? "bg-loss text-white" : "text-muted-foreground"
                           )}>
                             {index + 1}
                           </div>
@@ -493,7 +493,7 @@ export default function WeeklyHighlights() {
                               {player.lastMatchDate?.toLocaleDateString('pt-BR')}
                             </p>
                           </div>
-                          <div className="flex items-center gap-1 font-bold text-loss">
+                          <div className="flex items-center gap-1 font-bold text-loss text-sm">
                             <Clock className="h-4 w-4" />
                             {daysSinceLastMatch}d
                           </div>
