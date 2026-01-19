@@ -227,12 +227,15 @@ export default function Leaderboard() {
                     <TableRow 
                       key={player.id}
                       className={cn(
-                        "cursor-pointer transition-colors",
+                        "cursor-pointer transition-colors relative",
                         position === 1 && "bg-gold/10 hover:bg-gold/20",
                         position === 2 && "bg-silver/10 hover:bg-silver/20",
                         position === 3 && "bg-bronze/10 hover:bg-bronze/20"
                       )}
                       onClick={() => navigate(`/players/${player.id}`)}
+                      style={isTop3 ? {
+                        borderLeft: `4px solid hsl(var(--${position === 1 ? 'gold' : position === 2 ? 'silver' : 'bronze'}))`
+                      } : undefined}
                     >
                       {/* Position */}
                       <TableCell className="text-center font-bold">
