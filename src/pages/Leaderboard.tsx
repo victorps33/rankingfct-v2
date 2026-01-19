@@ -216,31 +216,33 @@ export default function Leaderboard() {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {filteredPlayers.map((player, index) => {
+                {filteredPlayers.map((player) => {
                   const position = players.indexOf(player) + 1;
                   const stats = getPlayerStats(player.id);
                   const ratingChange = playerRatingChanges[player.id] || 0;
                   const lastMatch = playerLastMatch[player.id];
+                  const isTop3 = position <= 3;
 
                   return (
                     <TableRow 
                       key={player.id}
-                      className="cursor-pointer transition-colors"
+                      className={cn(
+                        "cursor-pointer transition-colors",
+                        position === 1 && "bg-gold/10 hover:bg-gold/20",
+                        position === 2 && "bg-silver/10 hover:bg-silver/20",
+                        position === 3 && "bg-bronze/10 hover:bg-bronze/20"
+                      )}
                       onClick={() => navigate(`/players/${player.id}`)}
                     >
                       {/* Position */}
-                      <TableCell className="text-center font-medium">
-                        <div className="flex items-center justify-center gap-2">
-                          <span className="text-muted-foreground">{index + 1}</span>
-                          <span className={cn(
-                            "font-bold",
-                            position === 1 && "text-gold",
-                            position === 2 && "text-silver",
-                            position === 3 && "text-bronze"
-                          )}>
-                            {position}
-                          </span>
-                        </div>
+                      <TableCell className="text-center font-bold">
+                        <span className={cn(
+                          position === 1 && "text-gold",
+                          position === 2 && "text-silver",
+                          position === 3 && "text-bronze"
+                        )}>
+                          {position}
+                        </span>
                       </TableCell>
 
                       {/* Player Name */}
