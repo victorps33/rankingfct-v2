@@ -1,17 +1,90 @@
+import { useState, useMemo } from 'react';
 import { motion } from 'framer-motion';
-import { Trophy, Medal, Crown, Clock, TrendingDown } from 'lucide-react';
+import { Trophy, Search, TrendingUp, TrendingDown, Minus, Plus } from 'lucide-react';
 import { useCompetitionPlayers } from '@/hooks/useCompetitionPlayers';
 import { useNewMatches } from '@/hooks/useNewMatches';
 import { useCompetition } from '@/contexts/CompetitionContext';
+import { useCompetitionMembers } from '@/hooks/useCompetitionMembers';
 import { Card, CardContent } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
+import { Input } from '@/components/ui/input';
+import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table';
+import { formatDistanceToNow } from 'date-fns';
+import { ptBR } from 'date-fns/locale';
 
 export default function Leaderboard() {
   const { currentCompetition } = useCompetition();
+  const { isAdmin } = useCompetitionMembers();
   const { players, loading: playersLoading } = useCompetitionPlayers();
-  const { getPlayerStats, getWeeksAtPosition } = useNewMatches();
+  const { matches, getPlayerStats } = useNewMatches();
+  const [searchQuery, setSearchQuery] = useState('');
+  const navigate = useNavigate();
+
+  // Calculate 7-day rating change for each player
+  const playerRatingChanges = useMemo(() => {
+    const changes: Record<string, number> = {};
+    const sevenDaysAgo = new Date();
+    sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 7);
+
+    for (const player of players) {
+      // Get matches from the last 7 days for this player
+      const recentMatches = matches.filter(m => {
+        const matchDate = new Date(m.played_at);
+        return matchDate >= sevenDaysAgo && 
+          (m.player_a_id === player.id || m.player_b_id === player.id);
+      });
+
+      // Sum up the rating changes
+      let totalChange = 0;
+      for (const match of recentMatches) {
+        if (match.player_a_id === player.id) {
+          totalChange += match.delta_a;
+        } else {
+          totalChange -= match.delta_a; // delta_a is from A's perspective
+        }
+      }
+      changes[player.id] = Math.round(totalChange);
+    }
+    return changes;
+  }, [players, matches]);
+
+  // Get last match date for each player
+  const playerLastMatch = useMemo(() => {
+    const lastMatches: Record<string, Date | null> = {};
+    
+    for (const player of players) {
+      const playerMatches = matches.filter(
+        m => m.player_a_id === player.id || m.player_b_id === player.id
+      );
+      
+      if (playerMatches.length > 0) {
+        // Matches are already sorted by played_at desc
+        lastMatches[player.id] = new Date(playerMatches[0].played_at);
+      } else {
+        lastMatches[player.id] = null;
+      }
+    }
+    return lastMatches;
+  }, [players, matches]);
+
+  // Filter players by search
+  const filteredPlayers = useMemo(() => {
+    if (!searchQuery.trim()) return players;
+    const query = searchQuery.toLowerCase();
+    return players.filter(p => 
+      p.profile?.display_name?.toLowerCase().includes(query)
+    );
+  }, [players, searchQuery]);
 
   if (!currentCompetition) {
     return (
@@ -34,56 +107,69 @@ export default function Leaderboard() {
     );
   }
 
-  const getMedalIcon = (position: number) => {
-    switch (position) {
-      case 1:
-        return <Crown className="h-6 w-6 text-gold" />;
-      case 2:
-        return <Medal className="h-5 w-5 text-silver" />;
-      case 3:
-        return <Medal className="h-5 w-5 text-bronze" />;
-      default:
-        return null;
-    }
-  };
-
-  const getPositionBg = (position: number) => {
-    switch (position) {
-      case 1:
-        return 'gradient-gold';
-      case 2:
-        return 'gradient-silver';
-      case 3:
-        return 'gradient-bronze';
-      default:
-        return 'bg-muted';
-    }
-  };
-
   if (playersLoading) {
     return (
       <div className="space-y-4">
         <Skeleton className="h-12 w-64" />
-        <div className="space-y-3">
+        <Skeleton className="h-10 w-full max-w-md" />
+        <div className="space-y-2">
           {[1, 2, 3, 4, 5].map(i => (
-            <Skeleton key={i} className="h-20 w-full" />
+            <Skeleton key={i} className="h-16 w-full" />
           ))}
         </div>
       </div>
     );
   }
 
+  const formatLastMatch = (date: Date | null) => {
+    if (!date) return '—';
+    return formatDistanceToNow(date, { locale: ptBR, addSuffix: false });
+  };
+
+  const getRatingChangeDisplay = (change: number) => {
+    if (change === 0) {
+      return (
+        <span className="flex items-center gap-1 text-muted-foreground">
+          <Minus className="h-3 w-3" />
+          <span>0</span>
+        </span>
+      );
+    }
+    if (change > 0) {
+      return (
+        <span className="flex items-center gap-1 text-win">
+          <TrendingUp className="h-3 w-3" />
+          <span>+{change}</span>
+        </span>
+      );
+    }
+    return (
+      <span className="flex items-center gap-1 text-loss">
+        <TrendingDown className="h-3 w-3" />
+        <span>{change}</span>
+      </span>
+    );
+  };
+
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div className="flex items-center justify-between">
+      <div className="flex items-center justify-between flex-wrap gap-4">
         <div>
           <h1 className="text-3xl font-bold flex items-center gap-3">
             <Trophy className="h-8 w-8 text-primary" />
             Ranking
           </h1>
-          <p className="text-muted-foreground mt-1">{currentCompetition.name}</p>
+          <p className="text-muted-foreground mt-1">
+            {players.length} {players.length === 1 ? 'jogador' : 'jogadores'} na competição
+          </p>
         </div>
+        {isAdmin && (
+          <Button onClick={() => navigate('/players')} className="gap-2">
+            <Plus className="h-4 w-4" />
+            Adicionar Jogador
+          </Button>
+        )}
       </div>
 
       {players.length === 0 ? (
@@ -103,119 +189,113 @@ export default function Leaderboard() {
           </CardContent>
         </Card>
       ) : (
-        <div className="space-y-3">
-          {players.map((player, index) => {
-            const position = index + 1;
-            const stats = getPlayerStats(player.id);
-            const isTop3 = position <= 3;
-            const winRate = stats.games > 0 ? Math.round((stats.wins / stats.games) * 100) : 0;
-            const isLeader = position === 1;
-            const isLast = position === players.length && players.length > 1;
-            
-            // Calculate weeks at position for leader and last place
-            const weeksAtPosition = (isLeader || isLast) 
-              ? getWeeksAtPosition(player.id, isLeader ? 'first' : 'last', players)
-              : 0;
+        <>
+          {/* Search */}
+          <div className="relative max-w-md">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+            <Input
+              placeholder="Buscar jogadores..."
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              className="pl-10"
+            />
+          </div>
 
-            return (
-              <motion.div
-                key={player.id}
-                initial={{ opacity: 0, y: 20 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: index * 0.05, type: 'spring', stiffness: 300, damping: 25 }}
-              >
-                <Link to={`/players/${player.id}`}>
-                  <Card
-                    className={cn(
-                      'group relative overflow-hidden transition-all duration-300',
-                      'hover:shadow-lg hover:-translate-y-0.5',
-                      'border border-border/60 bg-card',
-                      isTop3 && 'ring-1',
-                      position === 1 && 'ring-gold/50 bg-gradient-to-r from-yellow-50/50 to-transparent',
-                      position === 2 && 'ring-silver/50 bg-gradient-to-r from-slate-50/50 to-transparent',
-                      position === 3 && 'ring-bronze/50 bg-gradient-to-r from-orange-50/30 to-transparent'
-                    )}
-                  >
-                    {/* Decorative accent for top 3 */}
-                    {isTop3 && (
-                      <div
-                        className={cn(
-                          'absolute left-0 top-0 bottom-0 w-1',
-                          position === 1 && 'bg-gold',
-                          position === 2 && 'bg-silver',
-                          position === 3 && 'bg-bronze'
-                        )}
-                      />
-                    )}
+          {/* Table */}
+          <Card className="glass overflow-hidden">
+            <Table>
+              <TableHeader>
+                <TableRow className="hover:bg-transparent">
+                  <TableHead className="w-12 text-center">#</TableHead>
+                  <TableHead>Jogador</TableHead>
+                  <TableHead className="text-center">Rating</TableHead>
+                  <TableHead className="text-center">△ 7d</TableHead>
+                  <TableHead className="text-center">W–L–D</TableHead>
+                  <TableHead className="text-center">Jogos</TableHead>
+                  <TableHead className="text-right">Último Jogo</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {filteredPlayers.map((player, index) => {
+                  const position = players.indexOf(player) + 1;
+                  const stats = getPlayerStats(player.id);
+                  const ratingChange = playerRatingChanges[player.id] || 0;
+                  const lastMatch = playerLastMatch[player.id];
 
-                    <CardContent className="p-4 pl-5">
-                      <div className="flex items-center gap-4">
-                        {/* Position Badge */}
-                        <div
-                          className={cn(
-                            'h-12 w-12 rounded-xl flex items-center justify-center font-bold text-lg shrink-0',
-                            'shadow-sm transition-transform duration-300 group-hover:scale-105',
-                            getPositionBg(position),
-                            isTop3 ? 'text-white' : 'text-foreground'
-                          )}
-                        >
-                          {getMedalIcon(position) || position}
+                  return (
+                    <TableRow 
+                      key={player.id}
+                      className="cursor-pointer transition-colors"
+                      onClick={() => navigate(`/players/${player.id}`)}
+                    >
+                      {/* Position */}
+                      <TableCell className="text-center font-medium">
+                        <div className="flex items-center justify-center gap-2">
+                          <span className="text-muted-foreground">{index + 1}</span>
+                          <span className={cn(
+                            "font-bold",
+                            position === 1 && "text-gold",
+                            position === 2 && "text-silver",
+                            position === 3 && "text-bronze"
+                          )}>
+                            {position}
+                          </span>
                         </div>
+                      </TableCell>
 
-                        {/* Player Info */}
-                        <div className="flex-1 min-w-0">
-                          <div className="flex items-center gap-2">
-                            <h3 className="font-semibold text-lg truncate group-hover:text-primary transition-colors">
-                              {player.profile?.display_name || 'Jogador'}
-                            </h3>
-                            {/* Weeks at position badge */}
-                            {(isLeader || isLast) && weeksAtPosition > 0 && (
-                              <span className={cn(
-                                "inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium",
-                                isLeader ? "bg-gold/20 text-gold" : "bg-muted text-muted-foreground"
-                              )}>
-                                {isLeader ? <Clock className="h-3 w-3" /> : <TrendingDown className="h-3 w-3" />}
-                                {weeksAtPosition} {weeksAtPosition === 1 ? 'semana' : 'semanas'}
-                              </span>
-                            )}
-                          </div>
-                          <div className="flex items-center gap-3 text-sm mt-1.5">
-                            <span className="text-muted-foreground">{stats.games} jogos</span>
-                            <div className="flex items-center gap-2">
-                              <span className="inline-flex items-center px-1.5 py-0.5 rounded text-xs font-medium bg-win/10 text-win">
-                                {stats.wins}V
-                              </span>
-                              <span className="inline-flex items-center px-1.5 py-0.5 rounded text-xs font-medium bg-loss/10 text-loss">
-                                {stats.losses}D
-                              </span>
-                              {stats.draws > 0 && (
-                                <span className="inline-flex items-center px-1.5 py-0.5 rounded text-xs font-medium bg-draw/10 text-draw">
-                                  {stats.draws}E
-                                </span>
-                              )}
-                            </div>
-                            {stats.games > 0 && (
-                              <span className="text-xs text-muted-foreground hidden sm:inline">
-                                ({winRate}% vitórias)
-                              </span>
-                            )}
-                          </div>
+                      {/* Player Name */}
+                      <TableCell>
+                        <div className="flex flex-col">
+                          <span className="font-semibold">
+                            {player.profile?.display_name || 'Jogador'}
+                          </span>
+                          <span className="text-xs text-primary">
+                            #{position} Atual
+                          </span>
                         </div>
+                      </TableCell>
 
-                        {/* Rating */}
-                        <div className="text-right shrink-0">
-                          <div className="rating-badge bg-rating-badge text-rating-badge-foreground shadow-sm">
-                            {player.current_rating}
-                          </div>
-                        </div>
-                      </div>
-                    </CardContent>
-                  </Card>
-                </Link>
-              </motion.div>
-            );
-          })}
-        </div>
+                      {/* Rating */}
+                      <TableCell className="text-center">
+                        <span className="inline-flex items-center justify-center min-w-[60px] px-3 py-1 rounded-full bg-primary/10 text-primary font-bold text-sm">
+                          {player.current_rating}
+                        </span>
+                      </TableCell>
+
+                      {/* 7d Change */}
+                      <TableCell className="text-center">
+                        {getRatingChangeDisplay(ratingChange)}
+                      </TableCell>
+
+                      {/* W-L-D */}
+                      <TableCell className="text-center text-sm text-muted-foreground">
+                        {stats.wins}–{stats.losses}–{stats.draws}
+                      </TableCell>
+
+                      {/* Games */}
+                      <TableCell className="text-center text-muted-foreground">
+                        {stats.games}
+                      </TableCell>
+
+                      {/* Last Match */}
+                      <TableCell className="text-right text-muted-foreground">
+                        {formatLastMatch(lastMatch)}
+                      </TableCell>
+                    </TableRow>
+                  );
+                })}
+
+                {filteredPlayers.length === 0 && (
+                  <TableRow>
+                    <TableCell colSpan={7} className="text-center py-8 text-muted-foreground">
+                      Nenhum jogador encontrado
+                    </TableCell>
+                  </TableRow>
+                )}
+              </TableBody>
+            </Table>
+          </Card>
+        </>
       )}
     </div>
   );
