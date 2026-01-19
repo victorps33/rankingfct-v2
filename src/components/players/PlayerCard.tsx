@@ -87,10 +87,22 @@ export function PlayerCard({
       animate={{ opacity: 1, scale: 1 }}
       transition={{ delay: index * 0.03 }}
     >
-      <Card className={cn(
-        "glass transition-all",
-        isExpanded ? "border-primary/50" : "hover:border-primary/30"
-      )}>
+      <Card 
+        className={cn(
+          "glass transition-all cursor-pointer",
+          isExpanded ? "border-primary/50" : "hover:border-primary/30"
+        )}
+        onClick={(e) => {
+          // Don't toggle if clicking on interactive elements
+          const target = e.target as HTMLElement;
+          if (target.closest('a, button, [role="button"], [data-radix-collection-item]')) {
+            return;
+          }
+          if (playerMatches.length > 0) {
+            setIsExpanded(!isExpanded);
+          }
+        }}
+      >
         <CardContent className="p-3">
           {/* Compact Header */}
           <div className="flex items-center gap-3">
