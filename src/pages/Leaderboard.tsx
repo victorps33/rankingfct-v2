@@ -1,6 +1,6 @@
 import { useState, useMemo } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Trophy, Search, TrendingUp, TrendingDown, Minus, Plus, Crown, Medal, ChevronRight } from 'lucide-react';
+import { Trophy, Search, TrendingUp, TrendingDown, Minus, Plus, ChevronRight } from 'lucide-react';
 import { useCompetitionPlayers } from '@/hooks/useCompetitionPlayers';
 import { useNewMatches } from '@/hooks/useNewMatches';
 import { useCompetition } from '@/contexts/CompetitionContext';
@@ -154,19 +154,6 @@ export default function Leaderboard() {
     );
   };
 
-  const getPositionIcon = (position: number) => {
-    switch (position) {
-      case 1:
-        return <Crown className="h-5 w-5 text-gold" />;
-      case 2:
-        return <Medal className="h-5 w-5 text-silver" />;
-      case 3:
-        return <Medal className="h-5 w-5 text-bronze" />;
-      default:
-        return null;
-    }
-  };
-
   const getWinRate = (stats: { wins: number; games: number }) => {
     if (stats.games === 0) return 0;
     return Math.round((stats.wins / stats.games) * 100);
@@ -287,18 +274,15 @@ export default function Leaderboard() {
                         >
                           {/* Position */}
                           <TableCell className="text-center">
-                            <div className="flex items-center justify-center gap-1.5">
-                              {getPositionIcon(position)}
-                              <span className={cn(
-                                "font-bold text-lg",
-                                position === 1 && "text-gold",
-                                position === 2 && "text-silver",
-                                position === 3 && "text-bronze",
-                                !isTop3 && "text-muted-foreground"
-                              )}>
-                                {position}
-                              </span>
-                            </div>
+                            <span className={cn(
+                              "font-bold text-lg",
+                              position === 1 && "text-gold",
+                              position === 2 && "text-silver",
+                              position === 3 && "text-bronze",
+                              !isTop3 && "text-muted-foreground"
+                            )}>
+                              {position}
+                            </span>
                           </TableCell>
 
                           {/* Player Name */}
