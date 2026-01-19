@@ -1,6 +1,6 @@
 import { useState, useMemo } from 'react';
-import { motion } from 'framer-motion';
-import { Trophy, Search, TrendingUp, TrendingDown, Minus, Plus } from 'lucide-react';
+import { motion, AnimatePresence } from 'framer-motion';
+import { Trophy, Search, TrendingUp, TrendingDown, Minus, Plus, Crown, Medal, ChevronRight } from 'lucide-react';
 import { useCompetitionPlayers } from '@/hooks/useCompetitionPlayers';
 import { useNewMatches } from '@/hooks/useNewMatches';
 import { useCompetition } from '@/contexts/CompetitionContext';
@@ -19,6 +19,12 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from '@/components/ui/tooltip';
 import { formatDistanceToNow } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 
@@ -37,20 +43,18 @@ export default function Leaderboard() {
     sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 7);
 
     for (const player of players) {
-      // Get matches from the last 7 days for this player
       const recentMatches = matches.filter(m => {
         const matchDate = new Date(m.played_at);
         return matchDate >= sevenDaysAgo && 
           (m.player_a_id === player.id || m.player_b_id === player.id);
       });
 
-      // Sum up the rating changes
       let totalChange = 0;
       for (const match of recentMatches) {
         if (match.player_a_id === player.id) {
           totalChange += match.delta_a;
         } else {
-          totalChange -= match.delta_a; // delta_a is from A's perspective
+          totalChange -= match.delta_a;
         }
       }
       changes[player.id] = Math.round(totalChange);
@@ -68,7 +72,6 @@ export default function Leaderboard() {
       );
       
       if (playerMatches.length > 0) {
-        // Matches are already sorted by played_at desc
         lastMatches[player.id] = new Date(playerMatches[0].played_at);
       } else {
         lastMatches[player.id] = null;
@@ -129,7 +132,7 @@ export default function Leaderboard() {
   const getRatingChangeDisplay = (change: number) => {
     if (change === 0) {
       return (
-        <span className="flex items-center gap-1 text-muted-foreground">
+        <span className="flex items-center justify-center gap-1 text-muted-foreground">
           <Minus className="h-3 w-3" />
           <span>0</span>
         </span>
@@ -137,171 +140,264 @@ export default function Leaderboard() {
     }
     if (change > 0) {
       return (
-        <span className="flex items-center gap-1 text-win">
-          <TrendingUp className="h-3 w-3" />
+        <span className="flex items-center justify-center gap-1 text-win font-medium">
+          <TrendingUp className="h-3.5 w-3.5" />
           <span>+{change}</span>
         </span>
       );
     }
     return (
-      <span className="flex items-center gap-1 text-loss">
-        <TrendingDown className="h-3 w-3" />
+      <span className="flex items-center justify-center gap-1 text-loss font-medium">
+        <TrendingDown className="h-3.5 w-3.5" />
         <span>{change}</span>
       </span>
     );
   };
 
+  const getPositionIcon = (position: number) => {
+    switch (position) {
+      case 1:
+        return <Crown className="h-5 w-5 text-gold" />;
+      case 2:
+        return <Medal className="h-5 w-5 text-silver" />;
+      case 3:
+        return <Medal className="h-5 w-5 text-bronze" />;
+      default:
+        return null;
+    }
+  };
+
+  const getWinRate = (stats: { wins: number; games: number }) => {
+    if (stats.games === 0) return 0;
+    return Math.round((stats.wins / stats.games) * 100);
+  };
+
   return (
-    <div className="space-y-6">
-      {/* Header */}
-      <div className="flex items-center justify-between flex-wrap gap-4">
-        <div>
-          <h1 className="text-3xl font-bold flex items-center gap-3">
-            <Trophy className="h-8 w-8 text-primary" />
-            Ranking
-          </h1>
-          <p className="text-muted-foreground mt-1">
-            {players.length} {players.length === 1 ? 'jogador' : 'jogadores'} na competição
-          </p>
-        </div>
-        {isAdmin && (
-          <Button onClick={() => navigate('/players')} className="gap-2">
-            <Plus className="h-4 w-4" />
-            Adicionar Jogador
-          </Button>
-        )}
-      </div>
-
-      {players.length === 0 ? (
-        <Card className="glass">
-          <CardContent className="flex flex-col items-center justify-center py-12">
-            <Trophy className="h-12 w-12 text-muted-foreground mb-4" />
-            <p className="text-muted-foreground">Nenhum jogador cadastrado</p>
-            <Link to="/players" className="mt-4">
-              <motion.button
-                whileHover={{ scale: 1.05 }}
-                whileTap={{ scale: 0.95 }}
-                className="px-4 py-2 rounded-lg bg-primary text-primary-foreground font-medium"
-              >
-                Adicionar Jogadores
-              </motion.button>
-            </Link>
-          </CardContent>
-        </Card>
-      ) : (
-        <>
-          {/* Search */}
-          <div className="relative max-w-md">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-            <Input
-              placeholder="Buscar jogadores..."
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              className="pl-10"
-            />
+    <TooltipProvider>
+      <div className="space-y-6">
+        {/* Header */}
+        <div className="flex items-center justify-between flex-wrap gap-4">
+          <div>
+            <h1 className="text-3xl font-bold flex items-center gap-3">
+              <Trophy className="h-8 w-8 text-primary" />
+              Ranking
+            </h1>
+            <p className="text-muted-foreground mt-1">
+              {players.length} {players.length === 1 ? 'jogador' : 'jogadores'} na competição
+            </p>
           </div>
+          {isAdmin && (
+            <Button onClick={() => navigate('/players')} className="gap-2">
+              <Plus className="h-4 w-4" />
+              Adicionar Jogador
+            </Button>
+          )}
+        </div>
 
-          {/* Table */}
-          <Card className="glass overflow-hidden">
-            <Table>
-              <TableHeader>
-                <TableRow className="hover:bg-transparent">
-                  <TableHead className="w-12 text-center">#</TableHead>
-                  <TableHead>Jogador</TableHead>
-                  <TableHead className="text-center">Rating</TableHead>
-                  <TableHead className="text-center">△ 7d</TableHead>
-                  <TableHead className="text-center">W–L–D</TableHead>
-                  <TableHead className="text-center">Jogos</TableHead>
-                  <TableHead className="text-right">Último Jogo</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {filteredPlayers.map((player) => {
-                  const position = players.indexOf(player) + 1;
-                  const stats = getPlayerStats(player.id);
-                  const ratingChange = playerRatingChanges[player.id] || 0;
-                  const lastMatch = playerLastMatch[player.id];
-                  const isTop3 = position <= 3;
+        {players.length === 0 ? (
+          <Card className="glass">
+            <CardContent className="flex flex-col items-center justify-center py-12">
+              <Trophy className="h-12 w-12 text-muted-foreground mb-4" />
+              <p className="text-muted-foreground">Nenhum jogador cadastrado</p>
+              <Link to="/players" className="mt-4">
+                <motion.button
+                  whileHover={{ scale: 1.05 }}
+                  whileTap={{ scale: 0.95 }}
+                  className="px-4 py-2 rounded-lg bg-primary text-primary-foreground font-medium"
+                >
+                  Adicionar Jogadores
+                </motion.button>
+              </Link>
+            </CardContent>
+          </Card>
+        ) : (
+          <>
+            {/* Search */}
+            <div className="relative max-w-md">
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+              <Input
+                placeholder="Buscar jogadores..."
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                className="pl-10"
+              />
+            </div>
 
-                  return (
-                    <TableRow 
-                      key={player.id}
-                      className={cn(
-                        "cursor-pointer transition-colors relative",
-                        position === 1 && "bg-gold/10 hover:bg-gold/20",
-                        position === 2 && "bg-silver/10 hover:bg-silver/20",
-                        position === 3 && "bg-bronze/10 hover:bg-bronze/20"
-                      )}
-                      onClick={() => navigate(`/players/${player.id}`)}
-                      style={isTop3 ? {
-                        borderLeft: `4px solid hsl(var(--${position === 1 ? 'gold' : position === 2 ? 'silver' : 'bronze'}))`
-                      } : undefined}
-                    >
-                      {/* Position */}
-                      <TableCell className="text-center font-bold">
-                        <span className={cn(
-                          position === 1 && "text-gold",
-                          position === 2 && "text-silver",
-                          position === 3 && "text-bronze"
-                        )}>
-                          {position}
-                        </span>
-                      </TableCell>
+            {/* Table */}
+            <Card className="glass overflow-hidden">
+              <Table>
+                <TableHeader>
+                  <TableRow className="hover:bg-transparent border-b-2">
+                    <TableHead className="w-16 text-center font-semibold">#</TableHead>
+                    <TableHead className="font-semibold">Jogador</TableHead>
+                    <TableHead className="text-center font-semibold">Rating</TableHead>
+                    <TableHead className="text-center font-semibold">
+                      <Tooltip>
+                        <TooltipTrigger asChild>
+                          <span className="cursor-help">△ 7d</span>
+                        </TooltipTrigger>
+                        <TooltipContent>
+                          <p>Variação nos últimos 7 dias</p>
+                        </TooltipContent>
+                      </Tooltip>
+                    </TableHead>
+                    <TableHead className="text-center font-semibold">
+                      <Tooltip>
+                        <TooltipTrigger asChild>
+                          <span className="cursor-help">W–L–D</span>
+                        </TooltipTrigger>
+                        <TooltipContent>
+                          <p>Vitórias – Derrotas – Empates</p>
+                        </TooltipContent>
+                      </Tooltip>
+                    </TableHead>
+                    <TableHead className="text-center font-semibold">Jogos</TableHead>
+                    <TableHead className="text-right font-semibold">Último Jogo</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  <AnimatePresence>
+                    {filteredPlayers.map((player, index) => {
+                      const position = players.indexOf(player) + 1;
+                      const stats = getPlayerStats(player.id);
+                      const ratingChange = playerRatingChanges[player.id] || 0;
+                      const lastMatch = playerLastMatch[player.id];
+                      const isTop3 = position <= 3;
+                      const winRate = getWinRate(stats);
 
-                      {/* Player Name */}
-                      <TableCell>
-                        <div className="flex flex-col">
-                          <span className="font-semibold">
-                            {player.profile?.display_name || 'Jogador'}
-                          </span>
-                          <span className="text-xs text-primary">
-                            #{position} Atual
-                          </span>
-                        </div>
-                      </TableCell>
+                      return (
+                        <motion.tr
+                          key={player.id}
+                          initial={{ opacity: 0, y: 10 }}
+                          animate={{ opacity: 1, y: 0 }}
+                          exit={{ opacity: 0, y: -10 }}
+                          transition={{ delay: index * 0.03, duration: 0.2 }}
+                          className={cn(
+                            "cursor-pointer transition-all duration-200 group border-b",
+                            "hover:shadow-md",
+                            position === 1 && "bg-gold/10 hover:bg-gold/20",
+                            position === 2 && "bg-silver/10 hover:bg-silver/20",
+                            position === 3 && "bg-bronze/10 hover:bg-bronze/20",
+                            !isTop3 && "hover:bg-muted/50"
+                          )}
+                          onClick={() => navigate(`/players/${player.id}`)}
+                          style={isTop3 ? {
+                            borderLeft: `4px solid hsl(var(--${position === 1 ? 'gold' : position === 2 ? 'silver' : 'bronze'}))`
+                          } : { borderLeft: '4px solid transparent' }}
+                        >
+                          {/* Position */}
+                          <TableCell className="text-center">
+                            <div className="flex items-center justify-center gap-1.5">
+                              {getPositionIcon(position)}
+                              <span className={cn(
+                                "font-bold text-lg",
+                                position === 1 && "text-gold",
+                                position === 2 && "text-silver",
+                                position === 3 && "text-bronze",
+                                !isTop3 && "text-muted-foreground"
+                              )}>
+                                {position}
+                              </span>
+                            </div>
+                          </TableCell>
 
-                      {/* Rating */}
-                      <TableCell className="text-center">
-                        <span className="inline-flex items-center justify-center min-w-[60px] px-3 py-1 rounded-full bg-primary/10 text-primary font-bold text-sm">
-                          {player.current_rating}
-                        </span>
-                      </TableCell>
+                          {/* Player Name */}
+                          <TableCell>
+                            <div className="flex items-center gap-3">
+                              <div className="flex flex-col">
+                                <span className="font-semibold group-hover:text-primary transition-colors">
+                                  {player.profile?.display_name || 'Jogador'}
+                                </span>
+                                <span className="text-xs text-muted-foreground">
+                                  {winRate}% aproveitamento
+                                </span>
+                              </div>
+                              <ChevronRight className="h-4 w-4 text-muted-foreground opacity-0 group-hover:opacity-100 transition-opacity ml-auto" />
+                            </div>
+                          </TableCell>
 
-                      {/* 7d Change */}
-                      <TableCell className="text-center">
-                        {getRatingChangeDisplay(ratingChange)}
-                      </TableCell>
+                          {/* Rating */}
+                          <TableCell className="text-center">
+                            <span className={cn(
+                              "inline-flex items-center justify-center min-w-[65px] px-3 py-1.5 rounded-full font-bold text-sm transition-transform group-hover:scale-105",
+                              isTop3 
+                                ? position === 1 
+                                  ? "bg-gold/20 text-gold" 
+                                  : position === 2 
+                                    ? "bg-silver/20 text-silver"
+                                    : "bg-bronze/20 text-bronze"
+                                : "bg-primary/10 text-primary"
+                            )}>
+                              {player.current_rating}
+                            </span>
+                          </TableCell>
 
-                      {/* W-L-D */}
-                      <TableCell className="text-center text-sm text-muted-foreground">
-                        {stats.wins}–{stats.losses}–{stats.draws}
-                      </TableCell>
+                          {/* 7d Change */}
+                          <TableCell className="text-center">
+                            {getRatingChangeDisplay(ratingChange)}
+                          </TableCell>
 
-                      {/* Games */}
-                      <TableCell className="text-center text-muted-foreground">
-                        {stats.games}
-                      </TableCell>
+                          {/* W-L-D */}
+                          <TableCell className="text-center">
+                            <div className="flex items-center justify-center gap-1 text-sm">
+                              <span className="text-win font-medium">{stats.wins}</span>
+                              <span className="text-muted-foreground">–</span>
+                              <span className="text-loss font-medium">{stats.losses}</span>
+                              <span className="text-muted-foreground">–</span>
+                              <span className="text-draw font-medium">{stats.draws}</span>
+                            </div>
+                          </TableCell>
 
-                      {/* Last Match */}
-                      <TableCell className="text-right text-muted-foreground">
-                        {formatLastMatch(lastMatch)}
+                          {/* Games */}
+                          <TableCell className="text-center text-muted-foreground font-medium">
+                            {stats.games}
+                          </TableCell>
+
+                          {/* Last Match */}
+                          <TableCell className="text-right text-muted-foreground">
+                            {formatLastMatch(lastMatch)}
+                          </TableCell>
+                        </motion.tr>
+                      );
+                    })}
+                  </AnimatePresence>
+
+                  {filteredPlayers.length === 0 && (
+                    <TableRow>
+                      <TableCell colSpan={7} className="text-center py-12 text-muted-foreground">
+                        <Search className="h-8 w-8 mx-auto mb-2 opacity-50" />
+                        <p>Nenhum jogador encontrado</p>
+                        <p className="text-sm">Tente buscar por outro nome</p>
                       </TableCell>
                     </TableRow>
-                  );
-                })}
+                  )}
+                </TableBody>
+              </Table>
+            </Card>
 
-                {filteredPlayers.length === 0 && (
-                  <TableRow>
-                    <TableCell colSpan={7} className="text-center py-8 text-muted-foreground">
-                      Nenhum jogador encontrado
-                    </TableCell>
-                  </TableRow>
-                )}
-              </TableBody>
-            </Table>
-          </Card>
-        </>
-      )}
-    </div>
+            {/* Quick stats footer */}
+            {filteredPlayers.length > 0 && (
+              <motion.div 
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                className="flex flex-wrap gap-4 justify-center text-sm text-muted-foreground"
+              >
+                <span>
+                  Rating médio: <strong className="text-foreground">
+                    {Math.round(players.reduce((acc, p) => acc + p.current_rating, 0) / players.length)}
+                  </strong>
+                </span>
+                <span>•</span>
+                <span>
+                  Total de partidas: <strong className="text-foreground">
+                    {matches.length}
+                  </strong>
+                </span>
+              </motion.div>
+            )}
+          </>
+        )}
+      </div>
+    </TooltipProvider>
   );
 }
