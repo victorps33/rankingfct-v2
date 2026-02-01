@@ -265,8 +265,19 @@ export function useNewMatches() {
 
       if (error) throw error;
 
-      // Recalculate all ratings from scratch
-      await recalculateAllRatings();
+      // Use database function with SECURITY DEFINER to recalculate all ratings
+      const { error: recalcError } = await supabase.rpc('recalculate_competition_ratings', {
+        _competition_id: currentCompetition.id
+      });
+
+      if (recalcError) {
+        console.error('Error recalculating ratings:', recalcError);
+        // Fallback to frontend recalculation
+        await recalculateAllRatings();
+      }
+
+      // Refresh data
+      await Promise.all([fetchMatches(), refreshPlayers()]);
       
       toast.success('Partida removida e ratings recalculados!');
     } catch (error: any) {
