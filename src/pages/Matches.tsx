@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { motion } from 'framer-motion';
-import { Swords, Plus, Calendar, Trash2, ArrowRightLeft, ChevronDown } from 'lucide-react';
+import { Swords, Plus, Calendar, Trash2, ArrowRightLeft, ChevronDown, Pencil } from 'lucide-react';
 import { format } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 import { useNewMatches, MatchWithPlayers } from '@/hooks/useNewMatches';
@@ -28,7 +28,7 @@ const SET_OPTIONS = ALLOWED_SETS.map(s => `${s.a}-${s.b}`);
 export default function Matches() {
   const { currentCompetition } = useCompetition();
   const { players, loading: playersLoading } = useCompetitionPlayers();
-  const { matches, loading: matchesLoading, createMatch, deleteMatch } = useNewMatches();
+  const { matches, loading: matchesLoading, createMatch, updateMatch, deleteMatch } = useNewMatches();
   const { isAdmin } = useCompetitionMembers();
   
   const [dialogOpen, setDialogOpen] = useState(false);
@@ -303,7 +303,14 @@ export default function Matches() {
       ) : (
         <div className="space-y-3">
           {filteredMatches.map((match, index) => (
-            <MatchCard key={match.id} match={match} index={index} onDelete={deleteMatch} isAdmin={isAdmin} />
+            <MatchCard 
+              key={match.id} 
+              match={match} 
+              index={index} 
+              onDelete={deleteMatch} 
+              onUpdate={updateMatch}
+              isAdmin={isAdmin} 
+            />
           ))}
         </div>
       )}
@@ -391,13 +398,22 @@ function MatchCard({
   match,
   index,
   onDelete,
+  onUpdate,
   isAdmin,
 }: {
   match: MatchWithPlayers;
   index: number;
   onDelete: (id: string) => Promise<void>;
+  onUpdate: (matchId: string, setsA: number, setsB: number, notes?: string, setDetails?: SetDetail[]) => Promise<boolean>;
   isAdmin: boolean;
 }) {
+  const [editDialogOpen, setEditDialogOpen] = useState(false);
+  const [editSetsScore, setEditSetsScore] = useState('');
+  const [editNotes, setEditNotes] = useState('');
+  const [editSetDetails, setEditSetDetails] = useState<SetDetail[]>([]);
+  const [showEditSetDetails, setShowEditSetDetails] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+
   // Use sets if available, otherwise fall back to score for legacy matches
   const setsA = match.sets_a ?? match.score_a;
   const setsB = match.sets_b ?? match.score_b;
@@ -411,6 +427,54 @@ function MatchCard({
   const deltaB = formatDelta(-match.delta_a);
   
   const setDetailsStr = formatSetDetails(match.set_details);
+
+  const openEditDialog = () => {
+    setEditSetsScore(`${setsA}-${setsB}`);
+    setEditNotes(match.notes || '');
+    setEditSetDetails(match.set_details || []);
+    setShowEditSetDetails(match.set_details && match.set_details.length > 0 ? true : false);
+    setEditDialogOpen(true);
+  };
+
+  const handleEditSetsScoreChange = (value: string) => {
+    setEditSetsScore(value);
+    const [a, b] = value.split('-').map(Number);
+    const totalSets = a + b;
+    
+    const newDetails: SetDetail[] = [];
+    for (let i = 0; i < totalSets; i++) {
+      newDetails.push(editSetDetails[i] || {
+        setNumber: i + 1,
+        gamesA: 0,
+        gamesB: 0,
+        tiebreakA: null,
+        tiebreakB: null,
+      });
+    }
+    setEditSetDetails(newDetails);
+  };
+
+  const updateEditSetDetail = (idx: number, field: keyof SetDetail, value: number | null) => {
+    const newDetails = [...editSetDetails];
+    newDetails[idx] = { ...newDetails[idx], [field]: value };
+    setEditSetDetails(newDetails);
+  };
+
+  const handleEditSubmit = async () => {
+    setSubmitting(true);
+    const [newSetsA, newSetsB] = editSetsScore.split('-').map(Number);
+    const details = showEditSetDetails && editSetDetails.length > 0 ? editSetDetails : undefined;
+    
+    const success = await onUpdate(match.id, newSetsA, newSetsB, editNotes, details);
+    
+    if (success) {
+      setEditDialogOpen(false);
+    }
+    setSubmitting(false);
+  };
+
+  const [currentEditSetsA, currentEditSetsB] = editSetsScore ? editSetsScore.split('-').map(Number) : [0, 0];
+  const totalEditSets = currentEditSetsA + currentEditSetsB;
 
   return (
     <motion.div
@@ -499,30 +563,137 @@ function MatchCard({
 
             {/* Actions */}
             {isAdmin && (
-              <AlertDialog>
-                <AlertDialogTrigger asChild>
-                  <Button variant="ghost" size="icon" className="text-muted-foreground hover:text-destructive">
-                    <Trash2 className="h-4 w-4" />
-                  </Button>
-                </AlertDialogTrigger>
-                <AlertDialogContent className="glass">
-                  <AlertDialogHeader>
-                    <AlertDialogTitle>Excluir partida?</AlertDialogTitle>
-                    <AlertDialogDescription>
-                      Os ratings de todos os jogadores serão recalculados com base no histórico.
-                    </AlertDialogDescription>
-                  </AlertDialogHeader>
-                  <AlertDialogFooter>
-                    <AlertDialogCancel>Cancelar</AlertDialogCancel>
-                    <AlertDialogAction
-                      onClick={() => onDelete(match.id)}
-                      className="bg-destructive text-destructive-foreground"
+              <div className="flex items-center gap-1">
+                {/* Edit Button */}
+                <Dialog open={editDialogOpen} onOpenChange={setEditDialogOpen}>
+                  <DialogTrigger asChild>
+                    <Button 
+                      variant="ghost" 
+                      size="icon" 
+                      className="text-muted-foreground hover:text-primary"
+                      onClick={openEditDialog}
                     >
-                      Excluir
-                    </AlertDialogAction>
-                  </AlertDialogFooter>
-                </AlertDialogContent>
-              </AlertDialog>
+                      <Pencil className="h-4 w-4" />
+                    </Button>
+                  </DialogTrigger>
+                  <DialogContent className="glass max-w-md max-h-[90vh] overflow-y-auto">
+                    <DialogHeader>
+                      <DialogTitle>Editar Partida</DialogTitle>
+                    </DialogHeader>
+
+                    <div className="space-y-4 py-4">
+                      {/* Players (read-only) */}
+                      <div className="grid grid-cols-5 gap-2 items-center">
+                        <div className="col-span-2 text-center">
+                          <Label className="text-muted-foreground text-xs">Jogador A</Label>
+                          <p className="font-semibold">{match.player_a.profile?.display_name || 'Jogador'}</p>
+                        </div>
+                        <div className="flex justify-center">
+                          <ArrowRightLeft className="h-5 w-5 text-muted-foreground" />
+                        </div>
+                        <div className="col-span-2 text-center">
+                          <Label className="text-muted-foreground text-xs">Jogador B</Label>
+                          <p className="font-semibold">{match.player_b.profile?.display_name || 'Jogador'}</p>
+                        </div>
+                      </div>
+
+                      {/* Sets Score */}
+                      <div className="space-y-2">
+                        <Label>Placar (Sets)</Label>
+                        <Select value={editSetsScore} onValueChange={handleEditSetsScoreChange}>
+                          <SelectTrigger>
+                            <SelectValue />
+                          </SelectTrigger>
+                          <SelectContent>
+                            {SET_OPTIONS.map(option => (
+                              <SelectItem key={option} value={option}>
+                                {option.replace('-', ' × ')}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                        <p className="text-xs text-muted-foreground">
+                          {currentEditSetsA === currentEditSetsB ? 'Empate: rating não será alterado' : 
+                            currentEditSetsA > currentEditSetsB ? 'Jogador A venceu' : 'Jogador B venceu'}
+                        </p>
+                      </div>
+
+                      {/* Set Details (Collapsible) */}
+                      <Collapsible open={showEditSetDetails} onOpenChange={setShowEditSetDetails}>
+                        <CollapsibleTrigger asChild>
+                          <Button variant="ghost" className="w-full justify-between p-0 h-auto hover:bg-transparent">
+                            <span className="text-sm text-muted-foreground">Detalhes dos sets (games)</span>
+                            <ChevronDown className={cn(
+                              "h-4 w-4 text-muted-foreground transition-transform",
+                              showEditSetDetails && "rotate-180"
+                            )} />
+                          </Button>
+                        </CollapsibleTrigger>
+                        <CollapsibleContent className="space-y-3 pt-3">
+                          {Array.from({ length: totalEditSets }, (_, i) => (
+                            <SetDetailInput
+                              key={i}
+                              setNumber={i + 1}
+                              detail={editSetDetails[i] || { setNumber: i + 1, gamesA: 0, gamesB: 0, tiebreakA: null, tiebreakB: null }}
+                              onChange={(field, value) => updateEditSetDetail(i, field, value)}
+                            />
+                          ))}
+                        </CollapsibleContent>
+                      </Collapsible>
+
+                      {/* Notes */}
+                      <div className="space-y-2">
+                        <Label>Notas (opcional)</Label>
+                        <Textarea
+                          value={editNotes}
+                          onChange={e => setEditNotes(e.target.value)}
+                          placeholder="Observações sobre a partida..."
+                          className="resize-none"
+                        />
+                      </div>
+                    </div>
+
+                    <DialogFooter>
+                      <Button variant="ghost" onClick={() => setEditDialogOpen(false)}>
+                        Cancelar
+                      </Button>
+                      <Button
+                        onClick={handleEditSubmit}
+                        disabled={submitting}
+                        className="glow-primary"
+                      >
+                        Salvar
+                      </Button>
+                    </DialogFooter>
+                  </DialogContent>
+                </Dialog>
+
+                {/* Delete Button */}
+                <AlertDialog>
+                  <AlertDialogTrigger asChild>
+                    <Button variant="ghost" size="icon" className="text-muted-foreground hover:text-destructive">
+                      <Trash2 className="h-4 w-4" />
+                    </Button>
+                  </AlertDialogTrigger>
+                  <AlertDialogContent className="glass">
+                    <AlertDialogHeader>
+                      <AlertDialogTitle>Excluir partida?</AlertDialogTitle>
+                      <AlertDialogDescription>
+                        Os ratings de todos os jogadores serão recalculados com base no histórico.
+                      </AlertDialogDescription>
+                    </AlertDialogHeader>
+                    <AlertDialogFooter>
+                      <AlertDialogCancel>Cancelar</AlertDialogCancel>
+                      <AlertDialogAction
+                        onClick={() => onDelete(match.id)}
+                        className="bg-destructive text-destructive-foreground"
+                      >
+                        Excluir
+                      </AlertDialogAction>
+                    </AlertDialogFooter>
+                  </AlertDialogContent>
+                </AlertDialog>
+              </div>
             )}
           </div>
 
