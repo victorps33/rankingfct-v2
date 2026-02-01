@@ -1,10 +1,11 @@
 import { useState, useMemo } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Trophy, Search, TrendingUp, TrendingDown, Minus, Plus, ChevronRight } from 'lucide-react';
+import { Trophy, Search, TrendingUp, TrendingDown, Minus, Plus, ChevronRight, Crown } from 'lucide-react';
 import { useCompetitionPlayers } from '@/hooks/useCompetitionPlayers';
 import { useNewMatches } from '@/hooks/useNewMatches';
 import { useCompetition } from '@/contexts/CompetitionContext';
 import { useCompetitionMembers } from '@/hooks/useCompetitionMembers';
+import { useLeaderStreak } from '@/hooks/useLeaderStreak';
 import { Card, CardContent } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Input } from '@/components/ui/input';
@@ -33,6 +34,7 @@ export default function Leaderboard() {
   const { isAdmin } = useCompetitionMembers();
   const { players, loading: playersLoading } = useCompetitionPlayers();
   const { matches, getPlayerStats } = useNewMatches();
+  const { leaderStreak } = useLeaderStreak();
   const [searchQuery, setSearchQuery] = useState('');
   const navigate = useNavigate();
 
@@ -239,6 +241,19 @@ export default function Leaderboard() {
                       </Tooltip>
                     </TableHead>
                     <TableHead className="text-center font-semibold">Jogos</TableHead>
+                    <TableHead className="text-center font-semibold">
+                      <Tooltip>
+                        <TooltipTrigger asChild>
+                          <span className="cursor-help flex items-center justify-center gap-1">
+                            <Crown className="h-3.5 w-3.5 text-gold" />
+                            Líder
+                          </span>
+                        </TooltipTrigger>
+                        <TooltipContent>
+                          <p>Semanas consecutivas como líder</p>
+                        </TooltipContent>
+                      </Tooltip>
+                    </TableHead>
                     <TableHead className="text-right font-semibold">Último Jogo</TableHead>
                   </TableRow>
                 </TableHeader>
@@ -337,6 +352,25 @@ export default function Leaderboard() {
                             {stats.games}
                           </TableCell>
 
+                          {/* Leader Streak */}
+                          <TableCell className="text-center">
+                            {position === 1 && leaderStreak?.playerId === player.id ? (
+                              <Tooltip>
+                                <TooltipTrigger asChild>
+                                  <span className="inline-flex items-center justify-center gap-1 px-2 py-1 rounded-full bg-gold/20 text-gold font-bold text-sm">
+                                    <Crown className="h-3.5 w-3.5" />
+                                    {leaderStreak.weeksAsLeader}
+                                  </span>
+                                </TooltipTrigger>
+                                <TooltipContent>
+                                  <p>{leaderStreak.weeksAsLeader} semanas como líder</p>
+                                </TooltipContent>
+                              </Tooltip>
+                            ) : (
+                              <span className="text-muted-foreground">—</span>
+                            )}
+                          </TableCell>
+
                           {/* Last Match */}
                           <TableCell className="text-right text-muted-foreground">
                             {formatLastMatch(lastMatch)}
@@ -348,7 +382,7 @@ export default function Leaderboard() {
 
                   {filteredPlayers.length === 0 && (
                     <TableRow>
-                      <TableCell colSpan={7} className="text-center py-12 text-muted-foreground">
+                      <TableCell colSpan={8} className="text-center py-12 text-muted-foreground">
                         <Search className="h-8 w-8 mx-auto mb-2 opacity-50" />
                         <p>Nenhum jogador encontrado</p>
                         <p className="text-sm">Tente buscar por outro nome</p>
