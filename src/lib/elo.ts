@@ -18,6 +18,8 @@ export interface SetDetail {
 export const ALLOWED_SETS = [
   { a: 2, b: 0 },
   { a: 0, b: 2 },
+  { a: 2, b: 1 },
+  { a: 1, b: 2 },
   { a: 1, b: 0 },
   { a: 0, b: 1 },
   { a: 1, b: 1 }, // Draw
