@@ -246,7 +246,7 @@ export default function Leaderboard() {
                         <TooltipTrigger asChild>
                           <span className="cursor-help flex items-center justify-center gap-1">
                             <Crown className="h-3.5 w-3.5 text-gold" />
-                            Líder
+                            Semanas no topo
                           </span>
                         </TooltipTrigger>
                         <TooltipContent>
