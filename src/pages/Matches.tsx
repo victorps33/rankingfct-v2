@@ -1,13 +1,13 @@
-import { useState } from 'react';
+import { useState, useMemo } from 'react';
 import { motion } from 'framer-motion';
-import { Swords, Plus, Calendar, Trash2, ArrowRightLeft, ChevronDown, Pencil } from 'lucide-react';
+import { Swords, Plus, Calendar, Trash2, ArrowRightLeft, ChevronDown, Pencil, TrendingUp, TrendingDown, Percent } from 'lucide-react';
 import { format } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 import { useNewMatches, MatchWithPlayers } from '@/hooks/useNewMatches';
-import { useCompetitionPlayers } from '@/hooks/useCompetitionPlayers';
+import { useCompetitionPlayers, CompetitionPlayerWithProfile } from '@/hooks/useCompetitionPlayers';
 import { useCompetition } from '@/contexts/CompetitionContext';
 import { useCompetitionMembers } from '@/hooks/useCompetitionMembers';
-import { getMatchResultFromSets, getMatchResult, formatDelta, formatSetDetails, SetDetail, ALLOWED_SETS } from '@/lib/elo';
+import { getMatchResultFromSets, getMatchResult, formatDelta, formatSetDetails, SetDetail, ALLOWED_SETS, calculateExpectedScore, calculateNewRatingsFromSets } from '@/lib/elo';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
@@ -190,6 +190,15 @@ export default function Matches() {
                 </div>
               </div>
 
+              {/* Match Simulation Preview */}
+              {playerAId && playerBId && (
+                <MatchSimulationPreview
+                  playerA={players.find(p => p.id === playerAId)!}
+                  playerB={players.find(p => p.id === playerBId)!}
+                  kFactor={currentCompetition?.k_factor || 64}
+                />
+              )}
+
               {/* Sets Score */}
               <div className="space-y-2">
                 <Label>Placar (Sets)</Label>
@@ -317,6 +326,119 @@ export default function Matches() {
     </div>
   );
 }
+function MatchSimulationPreview({
+  playerA,
+  playerB,
+  kFactor,
+}: {
+  playerA: CompetitionPlayerWithProfile;
+  playerB: CompetitionPlayerWithProfile;
+  kFactor: number;
+}) {
+  const simulation = useMemo(() => {
+    const ratingA = playerA.current_rating;
+    const ratingB = playerB.current_rating;
+    
+    // Calculate expected score (probability of A winning)
+    const expectedA = calculateExpectedScore(ratingA, ratingB);
+    const expectedB = 1 - expectedA;
+    
+    // Calculate points if A wins (2-0 or 2-1)
+    const { deltaA: deltaAWin } = calculateNewRatingsFromSets(ratingA, ratingB, 2, 0, kFactor);
+    
+    // Calculate points if B wins (0-2 or 1-2)
+    const { deltaA: deltaALoss } = calculateNewRatingsFromSets(ratingA, ratingB, 0, 2, kFactor);
+    
+    return {
+      ratingA,
+      ratingB,
+      ratingDiff: ratingA - ratingB,
+      probA: expectedA * 100,
+      probB: expectedB * 100,
+      pointsAWin: deltaAWin,
+      pointsALoss: deltaALoss,
+      pointsBWin: -deltaALoss,
+      pointsBLoss: -deltaAWin,
+    };
+  }, [playerA, playerB, kFactor]);
+
+  const nameA = playerA.profile?.display_name || 'Jogador A';
+  const nameB = playerB.profile?.display_name || 'Jogador B';
+
+  return (
+    <div className="p-4 rounded-lg bg-primary/5 border border-primary/20 space-y-3">
+      <div className="flex items-center gap-2 text-sm font-medium text-primary">
+        <Percent className="h-4 w-4" />
+        Simulação do Confronto
+      </div>
+      
+      {/* Ratings */}
+      <div className="grid grid-cols-3 gap-2 text-center text-sm">
+        <div>
+          <div className="text-muted-foreground text-xs">Rating</div>
+          <div className="font-bold">{simulation.ratingA}</div>
+        </div>
+        <div>
+          <div className="text-muted-foreground text-xs">Diferença</div>
+          <div className={cn(
+            "font-bold",
+            simulation.ratingDiff > 0 ? "text-win" : simulation.ratingDiff < 0 ? "text-loss" : ""
+          )}>
+            {simulation.ratingDiff > 0 ? '+' : ''}{simulation.ratingDiff}
+          </div>
+        </div>
+        <div>
+          <div className="text-muted-foreground text-xs">Rating</div>
+          <div className="font-bold">{simulation.ratingB}</div>
+        </div>
+      </div>
+
+      {/* Win Probability Bar */}
+      <div className="space-y-1">
+        <div className="text-xs text-muted-foreground text-center">Probabilidade de vitória</div>
+        <div className="flex h-6 rounded-full overflow-hidden bg-muted">
+          <div 
+            className="bg-primary flex items-center justify-center text-xs font-bold text-primary-foreground transition-all"
+            style={{ width: `${simulation.probA}%` }}
+          >
+            {simulation.probA >= 15 && `${simulation.probA.toFixed(0)}%`}
+          </div>
+          <div 
+            className="bg-secondary flex items-center justify-center text-xs font-bold text-secondary-foreground transition-all"
+            style={{ width: `${simulation.probB}%` }}
+          >
+            {simulation.probB >= 15 && `${simulation.probB.toFixed(0)}%`}
+          </div>
+        </div>
+        <div className="flex justify-between text-xs text-muted-foreground">
+          <span>{nameA}</span>
+          <span>{nameB}</span>
+        </div>
+      </div>
+
+      {/* Points Preview */}
+      <div className="grid grid-cols-2 gap-3">
+        <div className="p-2 rounded-md bg-win/10 border border-win/20">
+          <div className="text-xs text-muted-foreground mb-1">Se {nameA.split(' ')[0]} vencer</div>
+          <div className="flex items-center gap-1">
+            <TrendingUp className="h-3 w-3 text-win" />
+            <span className="text-sm font-bold text-win">+{simulation.pointsAWin}</span>
+            <span className="text-xs text-muted-foreground">pts</span>
+          </div>
+        </div>
+        <div className="p-2 rounded-md bg-win/10 border border-win/20">
+          <div className="text-xs text-muted-foreground mb-1">Se {nameB.split(' ')[0]} vencer</div>
+          <div className="flex items-center gap-1">
+            <TrendingUp className="h-3 w-3 text-win" />
+            <span className="text-sm font-bold text-win">+{simulation.pointsBWin}</span>
+            <span className="text-xs text-muted-foreground">pts</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 
 function SetDetailInput({
   setNumber,
