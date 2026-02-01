@@ -212,6 +212,47 @@ export function useNewMatches() {
     }
   };
 
+  const updateMatch = async (
+    matchId: string,
+    setsA: number,
+    setsB: number,
+    notes?: string,
+    setDetails?: SetDetail[]
+  ): Promise<boolean> => {
+    if (!currentCompetition) return false;
+
+    if (!isValidSets(setsA, setsB)) {
+      toast.error('Placar inválido! Use: 2-0, 2-1, 1-0, 1-1 (e inversos)');
+      return false;
+    }
+
+    try {
+      // Update match with new score (keep same players and dates)
+      const { error: matchError } = await supabase
+        .from('matches')
+        .update({
+          score_a: setsA,
+          score_b: setsB,
+          sets_a: setsA,
+          sets_b: setsB,
+          set_details: setDetails && setDetails.length > 0 ? (setDetails as unknown as Json) : null,
+          notes: notes || null,
+        })
+        .eq('id', matchId);
+
+      if (matchError) throw matchError;
+
+      // Recalculate all ratings from scratch
+      await recalculateAllRatings();
+      
+      toast.success('Partida atualizada!');
+      return true;
+    } catch (error: any) {
+      toast.error('Erro ao atualizar partida: ' + error.message);
+      return false;
+    }
+  };
+
   const deleteMatch = async (matchId: string) => {
     if (!currentCompetition) return;
 
@@ -442,6 +483,7 @@ export function useNewMatches() {
     matches,
     loading,
     createMatch,
+    updateMatch,
     deleteMatch,
     recalculateAllRatings,
     getPlayerMatches,
