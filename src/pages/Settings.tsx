@@ -13,6 +13,7 @@ import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, 
 import { Separator } from '@/components/ui/separator';
 import { InvitesSection } from '@/components/settings/InvitesSection';
 import { MembersSection } from '@/components/settings/MembersSection';
+import { SnapshotsSection } from '@/components/settings/SnapshotsSection';
 
 export default function Settings() {
   const { user, signOut } = useAuth();
@@ -254,6 +255,9 @@ export default function Settings() {
 
       {/* Members Section */}
       {currentCompetition && <MembersSection />}
+
+      {/* Snapshots Section - only for admins */}
+      {currentCompetition && isAdmin && <SnapshotsSection />}
 
       <Separator />
 

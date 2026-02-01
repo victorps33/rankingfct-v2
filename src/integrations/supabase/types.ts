@@ -361,6 +361,65 @@ export type Database = {
         }
         Relationships: []
       }
+      rating_snapshots: {
+        Row: {
+          competition_id: string
+          created_at: string
+          id: string
+          player_id: string
+          profile_id: string
+          rating: number
+          snapshot_date: string
+        }
+        Insert: {
+          competition_id: string
+          created_at?: string
+          id?: string
+          player_id: string
+          profile_id: string
+          rating: number
+          snapshot_date: string
+        }
+        Update: {
+          competition_id?: string
+          created_at?: string
+          id?: string
+          player_id?: string
+          profile_id?: string
+          rating?: number
+          snapshot_date?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "rating_snapshots_competition_id_fkey"
+            columns: ["competition_id"]
+            isOneToOne: false
+            referencedRelation: "competitions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "rating_snapshots_player_id_fkey"
+            columns: ["player_id"]
+            isOneToOne: false
+            referencedRelation: "competition_players"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "rating_snapshots_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: false
+            referencedRelation: "global_profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "rating_snapshots_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: false
+            referencedRelation: "global_profiles_public"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Views: {
       global_profiles_public: {
@@ -425,6 +484,16 @@ export type Database = {
           user_id: string
         }[]
       }
+      get_ranking_at_date: {
+        Args: { _competition_id: string; _target_date: string }
+        Returns: {
+          display_name: string
+          player_id: string
+          profile_id: string
+          rank_position: number
+          rating: number
+        }[]
+      }
       is_competition_admin: {
         Args: { _competition_id: string; _user_id: string }
         Returns: boolean
@@ -437,6 +506,10 @@ export type Database = {
       recalculate_competition_ratings: {
         Args: { _competition_id: string }
         Returns: undefined
+      }
+      take_rating_snapshot: {
+        Args: { _competition_id: string; _snapshot_date?: string }
+        Returns: number
       }
       use_invite: { Args: { invite_token: string }; Returns: string }
     }
