@@ -227,6 +227,7 @@ export type Database = {
           delta_a: number
           expected_a: number
           id: string
+          is_legacy: boolean
           notes: string | null
           played_at: string
           player_a_id: string
@@ -247,6 +248,7 @@ export type Database = {
           delta_a: number
           expected_a: number
           id?: string
+          is_legacy?: boolean
           notes?: string | null
           played_at?: string
           player_a_id: string
@@ -267,6 +269,7 @@ export type Database = {
           delta_a?: number
           expected_a?: number
           id?: string
+          is_legacy?: boolean
           notes?: string | null
           played_at?: string
           player_a_id?: string

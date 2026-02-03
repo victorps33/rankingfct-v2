@@ -1,6 +1,6 @@
 import { useState, useMemo } from 'react';
 import { motion } from 'framer-motion';
-import { Swords, Plus, Calendar, Trash2, ArrowRightLeft, ChevronDown, Pencil, TrendingUp, TrendingDown, Percent } from 'lucide-react';
+import { Swords, Plus, Calendar, Trash2, ArrowRightLeft, ChevronDown, Pencil, TrendingUp, TrendingDown, Percent, History } from 'lucide-react';
 import { format } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 import { useNewMatches, MatchWithPlayers } from '@/hooks/useNewMatches';
@@ -604,17 +604,24 @@ function MatchCard({
       animate={{ opacity: 1, y: 0 }}
       transition={{ delay: index * 0.03 }}
     >
-      <Card className="glass hover:border-primary/30 transition-colors">
+      <Card className={cn(
+        "glass hover:border-primary/30 transition-colors",
+        match.is_legacy && "border-l-4 border-l-draw"
+      )}>
         <CardContent className="p-4">
           <div className="flex items-center justify-between gap-4">
             {/* Date */}
             <div className="hidden sm:flex flex-col items-center text-center min-w-[80px]">
-              <Calendar className="h-4 w-4 text-muted-foreground mb-1" />
-              <span className="text-sm text-muted-foreground">
+              {match.is_legacy ? (
+                <History className="h-4 w-4 text-draw mb-1" />
+              ) : (
+                <Calendar className="h-4 w-4 text-muted-foreground mb-1" />
+              )}
+              <span className={cn("text-sm", match.is_legacy ? "text-draw" : "text-muted-foreground")}>
                 {format(new Date(match.played_at), 'dd/MM', { locale: ptBR })}
               </span>
-              <span className="text-xs text-muted-foreground">
-                {format(new Date(match.played_at), 'HH:mm')}
+              <span className={cn("text-xs", match.is_legacy ? "text-draw/70" : "text-muted-foreground")}>
+                {match.is_legacy ? 'Legado' : format(new Date(match.played_at), 'HH:mm')}
               </span>
             </div>
 
@@ -629,10 +636,14 @@ function MatchCard({
                   >
                     {match.player_a.profile?.display_name || 'Jogador'}
                   </Link>
-                  <div className="text-sm text-muted-foreground">
-                    {match.rating_before_a} → {match.rating_after_a}
-                    <span className={cn('ml-1', deltaA.colorClass)}>({deltaA.text})</span>
-                  </div>
+                  {match.is_legacy ? (
+                    <div className="text-xs text-draw">Legado (sem pontos)</div>
+                  ) : (
+                    <div className="text-sm text-muted-foreground">
+                      {match.rating_before_a} → {match.rating_after_a}
+                      <span className={cn('ml-1', deltaA.colorClass)}>({deltaA.text})</span>
+                    </div>
+                  )}
                 </div>
 
                 {/* Score (Sets) */}
@@ -668,10 +679,14 @@ function MatchCard({
                   >
                     {match.player_b.profile?.display_name || 'Jogador'}
                   </Link>
-                  <div className="text-sm text-muted-foreground">
-                    {match.rating_before_b} → {match.rating_after_b}
-                    <span className={cn('ml-1', deltaB.colorClass)}>({deltaB.text})</span>
-                  </div>
+                  {match.is_legacy ? (
+                    <div className="text-xs text-draw">Legado (sem pontos)</div>
+                  ) : (
+                    <div className="text-sm text-muted-foreground">
+                      {match.rating_before_b} → {match.rating_after_b}
+                      <span className={cn('ml-1', deltaB.colorClass)}>({deltaB.text})</span>
+                    </div>
+                  )}
                 </div>
               </div>
 
