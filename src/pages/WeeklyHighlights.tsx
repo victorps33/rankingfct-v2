@@ -492,73 +492,11 @@ export default function WeeklyHighlights() {
           </Card>
         </motion.div>
 
-        {/* Longest Without Games */}
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.4 }}
-        >
-          <Card className="bg-card border h-full shadow-sm">
-            <CardHeader className="pb-2">
-              <CardTitle className="flex items-center gap-2 text-base font-semibold">
-                <Clock className="h-5 w-5 text-loss" />
-                Há Mais Tempo Sem Jogar
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="pt-0">
-              {weeklyData.longestWithoutGames.length === 0 ? (
-                <p className="text-muted-foreground text-center py-6 text-sm">
-                  Nenhum jogador encontrado
-                </p>
-              ) : (
-                <div className="space-y-1">
-                  {weeklyData.longestWithoutGames.map((player, index) => {
-                    const daysSinceLastMatch = player.lastMatchDate
-                      ? Math.floor((new Date().getTime() - player.lastMatchDate.getTime()) / (1000 * 60 * 60 * 24))
-                      : null;
-                    
-                    return (
-                      <Link 
-                        key={player.playerId}
-                        to={`/players/${player.playerId}`}
-                        className="block"
-                      >
-                        <div className={cn(
-                          "flex items-center gap-3 px-3 py-3 rounded-lg transition-all",
-                          "hover:bg-muted/50",
-                          index === 0 && "bg-loss/10"
-                        )}>
-                          <div className={cn(
-                            "h-8 w-8 rounded-full flex items-center justify-center font-bold text-sm shrink-0",
-                            index === 0 ? "bg-loss text-white" : "text-muted-foreground"
-                          )}>
-                            {index + 1}
-                          </div>
-                          <div className="flex-1 min-w-0">
-                            <p className="font-medium truncate">{player.name}</p>
-                            <p className="text-xs text-muted-foreground">
-                              {player.lastMatchDate?.toLocaleDateString('pt-BR')}
-                            </p>
-                          </div>
-                          <div className="flex items-center gap-1 font-bold text-loss text-sm">
-                            <Clock className="h-4 w-4" />
-                            {daysSinceLastMatch}d
-                          </div>
-                        </div>
-                      </Link>
-                    );
-                  })}
-                </div>
-              )}
-            </CardContent>
-          </Card>
-        </motion.div>
-
         {/* Best Win Streaks */}
         <motion.div
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.45 }}
+          transition={{ delay: 0.4 }}
         >
           <Card className="bg-card border h-full shadow-sm">
             <CardHeader className="pb-2">
@@ -612,7 +550,7 @@ export default function WeeklyHighlights() {
         <motion.div
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.5 }}
+          transition={{ delay: 0.45 }}
         >
           <Card className="bg-card border h-full shadow-sm">
             <CardHeader className="pb-2">
@@ -657,6 +595,68 @@ export default function WeeklyHighlights() {
                       </div>
                     </Link>
                   ))}
+                </div>
+              )}
+            </CardContent>
+          </Card>
+        </motion.div>
+
+        {/* Longest Without Games */}
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 0.5 }}
+        >
+          <Card className="bg-card border h-full shadow-sm">
+            <CardHeader className="pb-2">
+              <CardTitle className="flex items-center gap-2 text-base font-semibold">
+                <Clock className="h-5 w-5 text-loss" />
+                Há Mais Tempo Sem Jogar
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="pt-0">
+              {weeklyData.longestWithoutGames.length === 0 ? (
+                <p className="text-muted-foreground text-center py-6 text-sm">
+                  Nenhum jogador encontrado
+                </p>
+              ) : (
+                <div className="space-y-1">
+                  {weeklyData.longestWithoutGames.map((player, index) => {
+                    const daysSinceLastMatch = player.lastMatchDate
+                      ? Math.floor((new Date().getTime() - player.lastMatchDate.getTime()) / (1000 * 60 * 60 * 24))
+                      : null;
+                    
+                    return (
+                      <Link 
+                        key={player.playerId}
+                        to={`/players/${player.playerId}`}
+                        className="block"
+                      >
+                        <div className={cn(
+                          "flex items-center gap-3 px-3 py-3 rounded-lg transition-all",
+                          "hover:bg-muted/50",
+                          index === 0 && "bg-loss/10"
+                        )}>
+                          <div className={cn(
+                            "h-8 w-8 rounded-full flex items-center justify-center font-bold text-sm shrink-0",
+                            index === 0 ? "bg-loss text-white" : "text-muted-foreground"
+                          )}>
+                            {index + 1}
+                          </div>
+                          <div className="flex-1 min-w-0">
+                            <p className="font-medium truncate">{player.name}</p>
+                            <p className="text-xs text-muted-foreground">
+                              {player.lastMatchDate?.toLocaleDateString('pt-BR')}
+                            </p>
+                          </div>
+                          <div className="flex items-center gap-1 font-bold text-loss text-sm">
+                            <Clock className="h-4 w-4" />
+                            {daysSinceLastMatch}d
+                          </div>
+                        </div>
+                      </Link>
+                    );
+                  })}
                 </div>
               )}
             </CardContent>
