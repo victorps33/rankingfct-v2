@@ -8,7 +8,9 @@ import {
   Award,
   Calendar,
   ArrowUpRight,
-  ArrowDownRight
+  ArrowDownRight,
+  Flame,
+  Percent
 } from 'lucide-react';
 import { useCompetitionPlayers } from '@/hooks/useCompetitionPlayers';
 import { useNewMatches } from '@/hooks/useNewMatches';
@@ -58,6 +60,8 @@ export default function WeeklyHighlights() {
       draws: number;
       games: number;
       lastMatchDate: Date | null;
+      currentWinStreak: number;
+      maxWinStreak: number;
     }> = {};
 
     // Initialize all players
@@ -71,6 +75,8 @@ export default function WeeklyHighlights() {
         draws: 0,
         games: 0,
         lastMatchDate: null,
+        currentWinStreak: 0,
+        maxWinStreak: 0,
       };
     }
 
@@ -89,10 +95,16 @@ export default function WeeklyHighlights() {
         
         if (result === 'win') {
           playerChanges[match.player_a_id].wins++;
+          playerChanges[match.player_a_id].currentWinStreak++;
+          if (playerChanges[match.player_a_id].currentWinStreak > playerChanges[match.player_a_id].maxWinStreak) {
+            playerChanges[match.player_a_id].maxWinStreak = playerChanges[match.player_a_id].currentWinStreak;
+          }
         } else if (result === 'loss') {
           playerChanges[match.player_a_id].losses++;
+          playerChanges[match.player_a_id].currentWinStreak = 0;
         } else {
           playerChanges[match.player_a_id].draws++;
+          playerChanges[match.player_a_id].currentWinStreak = 0;
         }
       }
       
@@ -103,10 +115,16 @@ export default function WeeklyHighlights() {
         
         if (result === 'loss') {
           playerChanges[match.player_b_id].wins++;
+          playerChanges[match.player_b_id].currentWinStreak++;
+          if (playerChanges[match.player_b_id].currentWinStreak > playerChanges[match.player_b_id].maxWinStreak) {
+            playerChanges[match.player_b_id].maxWinStreak = playerChanges[match.player_b_id].currentWinStreak;
+          }
         } else if (result === 'win') {
           playerChanges[match.player_b_id].losses++;
+          playerChanges[match.player_b_id].currentWinStreak = 0;
         } else {
           playerChanges[match.player_b_id].draws++;
+          playerChanges[match.player_b_id].currentWinStreak = 0;
         }
       }
     }
@@ -153,6 +171,22 @@ export default function WeeklyHighlights() {
       .sort((a, b) => b.games - a.games)
       .slice(0, 3);
 
+    // Best win streaks
+    const topWinStreaks = [...playerList]
+      .filter(p => p.maxWinStreak > 0)
+      .sort((a, b) => b.maxWinStreak - a.maxWinStreak)
+      .slice(0, 3);
+
+    // Best win rate (min 3 games to qualify)
+    const topWinRates = [...playerList]
+      .filter(p => p.games >= 3)
+      .map(p => ({
+        ...p,
+        winRate: Math.round((p.wins / p.games) * 100)
+      }))
+      .sort((a, b) => b.winRate - a.winRate)
+      .slice(0, 3);
+
     // Weekly stats
     const totalMatches = weeklyMatches.length;
     const totalPointsExchanged = weeklyMatches.reduce((sum, m) => sum + Math.abs(m.delta_a), 0);
@@ -169,6 +203,8 @@ export default function WeeklyHighlights() {
       topWinners,
       longestWithoutGames,
       mostActive,
+      topWinStreaks,
+      topWinRates,
       totalMatches,
       activePlayers,
       inactivePlayers,
@@ -512,6 +548,115 @@ export default function WeeklyHighlights() {
                       </Link>
                     );
                   })}
+                </div>
+              )}
+            </CardContent>
+          </Card>
+        </motion.div>
+
+        {/* Best Win Streaks */}
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 0.45 }}
+        >
+          <Card className="bg-card border h-full shadow-sm">
+            <CardHeader className="pb-2">
+              <CardTitle className="flex items-center gap-2 text-base font-semibold">
+                <Flame className="h-5 w-5 text-primary" />
+                Mais Vitórias Consecutivas
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="pt-0">
+              {weeklyData.topWinStreaks.length === 0 ? (
+                <p className="text-muted-foreground text-center py-6 text-sm">
+                  Nenhuma sequência de vitórias neste período
+                </p>
+              ) : (
+                <div className="space-y-1">
+                  {weeklyData.topWinStreaks.map((player, index) => (
+                    <Link 
+                      key={player.playerId}
+                      to={`/players/${player.playerId}`}
+                      className="block"
+                    >
+                      <div className={cn(
+                        "flex items-center gap-3 px-3 py-3 rounded-lg transition-all",
+                        "hover:bg-muted/50",
+                        index === 0 && "bg-primary/10"
+                      )}>
+                        <div className={cn(
+                          "h-8 w-8 rounded-full flex items-center justify-center font-bold text-sm shrink-0",
+                          index === 0 ? "bg-primary text-primary-foreground" : "text-muted-foreground"
+                        )}>
+                          {index + 1}
+                        </div>
+                        <div className="flex-1 min-w-0">
+                          <p className="font-medium truncate">{player.name}</p>
+                          <p className="text-xs text-muted-foreground">{player.games} jogos</p>
+                        </div>
+                        <div className="flex items-center gap-1 font-bold text-primary text-sm">
+                          <Flame className="h-4 w-4" />
+                          {player.maxWinStreak}
+                        </div>
+                      </div>
+                    </Link>
+                  ))}
+                </div>
+              )}
+            </CardContent>
+          </Card>
+        </motion.div>
+
+        {/* Best Win Rate */}
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 0.5 }}
+        >
+          <Card className="bg-card border h-full shadow-sm">
+            <CardHeader className="pb-2">
+              <CardTitle className="flex items-center gap-2 text-base font-semibold">
+                <Percent className="h-5 w-5 text-win" />
+                Maior Aproveitamento
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="pt-0">
+              {weeklyData.topWinRates.length === 0 ? (
+                <p className="text-muted-foreground text-center py-6 text-sm">
+                  Mínimo 3 jogos para aparecer
+                </p>
+              ) : (
+                <div className="space-y-1">
+                  {weeklyData.topWinRates.map((player, index) => (
+                    <Link 
+                      key={player.playerId}
+                      to={`/players/${player.playerId}`}
+                      className="block"
+                    >
+                      <div className={cn(
+                        "flex items-center gap-3 px-3 py-3 rounded-lg transition-all",
+                        "hover:bg-muted/50",
+                        index === 0 && "bg-win/10"
+                      )}>
+                        <div className={cn(
+                          "h-8 w-8 rounded-full flex items-center justify-center font-bold text-sm shrink-0",
+                          index === 0 ? "bg-win text-white" : "text-muted-foreground"
+                        )}>
+                          {index + 1}
+                        </div>
+                        <div className="flex-1 min-w-0">
+                          <p className="font-medium truncate">{player.name}</p>
+                          <p className="text-xs text-muted-foreground">
+                            {player.wins}V / {player.losses}D / {player.draws}E
+                          </p>
+                        </div>
+                        <div className="flex items-center gap-1 font-bold text-win text-sm">
+                          {player.winRate}%
+                        </div>
+                      </div>
+                    </Link>
+                  ))}
                 </div>
               )}
             </CardContent>
