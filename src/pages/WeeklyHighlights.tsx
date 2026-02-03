@@ -32,7 +32,7 @@ export default function WeeklyHighlights() {
   const { currentCompetition } = useCompetition();
   const { players, loading: playersLoading } = useCompetitionPlayers();
   const { matches, loading: matchesLoading } = useNewMatches();
-  const [periodDays, setPeriodDays] = useState<PeriodDays>('all');
+  const [periodDays, setPeriodDays] = useState<PeriodDays>(7);
 
   const loading = playersLoading || matchesLoading;
 
@@ -231,10 +231,10 @@ export default function WeeklyHighlights() {
             <SelectValue placeholder="Período" />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="all">All-Time</SelectItem>
             <SelectItem value="7">7 dias</SelectItem>
             <SelectItem value="14">14 dias</SelectItem>
             <SelectItem value="30">30 dias</SelectItem>
+            <SelectItem value="all">All-Time</SelectItem>
           </SelectContent>
         </Select>
       </div>
