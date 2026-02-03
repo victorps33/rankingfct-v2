@@ -32,6 +32,7 @@ export interface Match {
   rating_after_a: number;
   rating_after_b: number;
   created_at: string;
+  is_legacy: boolean;
 }
 
 export interface MatchWithPlayers extends Match {

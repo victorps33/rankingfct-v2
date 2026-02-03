@@ -14,6 +14,7 @@ import { Separator } from '@/components/ui/separator';
 import { InvitesSection } from '@/components/settings/InvitesSection';
 import { MembersSection } from '@/components/settings/MembersSection';
 import { SnapshotsSection } from '@/components/settings/SnapshotsSection';
+import { LegacyMatchesSection } from '@/components/settings/LegacyMatchesSection';
 
 export default function Settings() {
   const { user, signOut } = useAuth();
@@ -258,6 +259,9 @@ export default function Settings() {
 
       {/* Snapshots Section - only for admins */}
       {currentCompetition && isAdmin && <SnapshotsSection />}
+
+      {/* Legacy Matches Section - only for admins */}
+      {currentCompetition && isAdmin && <LegacyMatchesSection />}
 
       <Separator />
 
