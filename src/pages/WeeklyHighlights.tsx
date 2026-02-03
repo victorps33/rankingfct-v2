@@ -26,22 +26,27 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 
-type PeriodDays = 7 | 14 | 30;
+type PeriodDays = 7 | 14 | 30 | 'all';
 
 export default function WeeklyHighlights() {
   const { currentCompetition } = useCompetition();
   const { players, loading: playersLoading } = useCompetitionPlayers();
   const { matches, loading: matchesLoading } = useNewMatches();
-  const [periodDays, setPeriodDays] = useState<PeriodDays>(7);
+  const [periodDays, setPeriodDays] = useState<PeriodDays>('all');
 
   const loading = playersLoading || matchesLoading;
 
   // Get matches from the selected period
   const weeklyData = useMemo(() => {
     const now = new Date();
-    const periodStart = new Date(now.getTime() - periodDays * 24 * 60 * 60 * 1000);
+    const isAllTime = periodDays === 'all';
+    const periodStart = isAllTime 
+      ? new Date(0) // Beginning of time
+      : new Date(now.getTime() - periodDays * 24 * 60 * 60 * 1000);
     
-    const weeklyMatches = matches.filter(m => new Date(m.played_at) >= periodStart);
+    const weeklyMatches = isAllTime 
+      ? matches 
+      : matches.filter(m => new Date(m.played_at) >= periodStart);
     
     // Calculate rating changes for each player
     const playerChanges: Record<string, { 
@@ -200,7 +205,7 @@ export default function WeeklyHighlights() {
     return date.toLocaleDateString('pt-BR', { day: '2-digit', month: 'short' });
   };
 
-  const periodLabel = periodDays === 7 ? 'Semana' : periodDays === 14 ? '14 Dias' : 'Mês';
+  const periodLabel = periodDays === 'all' ? 'All-Time' : periodDays === 7 ? 'Semana' : periodDays === 14 ? '14 Dias' : 'Mês';
 
   return (
     <div className="space-y-6">
@@ -209,18 +214,24 @@ export default function WeeklyHighlights() {
         <div>
           <h1 className="text-3xl font-bold flex items-center gap-3">
             <Award className="h-8 w-8 text-primary" />
-            Destaques {periodDays === 7 ? 'da Semana' : periodDays === 14 ? 'de 14 Dias' : 'do Mês'}
+            Destaques {periodDays === 'all' ? 'All-Time' : periodDays === 7 ? 'da Semana' : periodDays === 14 ? 'de 14 Dias' : 'do Mês'}
           </h1>
-          <p className="text-muted-foreground mt-1 flex items-center gap-2">
-            <Calendar className="h-4 w-4" />
-            {formatDate(weeklyData.periodStart)} - {formatDate(new Date())}
-          </p>
+          {periodDays !== 'all' && (
+            <p className="text-muted-foreground mt-1 flex items-center gap-2">
+              <Calendar className="h-4 w-4" />
+              {formatDate(weeklyData.periodStart)} - {formatDate(new Date())}
+            </p>
+          )}
         </div>
-        <Select value={String(periodDays)} onValueChange={(v) => setPeriodDays(Number(v) as PeriodDays)}>
+        <Select 
+          value={String(periodDays)} 
+          onValueChange={(v) => setPeriodDays(v === 'all' ? 'all' : Number(v) as PeriodDays)}
+        >
           <SelectTrigger className="w-[140px]">
             <SelectValue placeholder="Período" />
           </SelectTrigger>
           <SelectContent>
+            <SelectItem value="all">All-Time</SelectItem>
             <SelectItem value="7">7 dias</SelectItem>
             <SelectItem value="14">14 dias</SelectItem>
             <SelectItem value="30">30 dias</SelectItem>
