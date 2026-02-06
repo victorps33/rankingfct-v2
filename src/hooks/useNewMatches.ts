@@ -388,8 +388,10 @@ export function useNewMatches() {
   };
 
   const getPlayerRatingHistory = (playerId: string, initialRating: number) => {
+    // Filter out legacy matches — they store initial_rating as rating_after,
+    // which would create misleading jumps in the rating chart.
     const playerMatches = [...matches]
-      .filter(m => m.player_a_id === playerId || m.player_b_id === playerId)
+      .filter(m => !m.is_legacy && (m.player_a_id === playerId || m.player_b_id === playerId))
       .sort((a, b) => new Date(a.played_at).getTime() - new Date(b.played_at).getTime());
 
     if (playerMatches.length === 0) return [];
