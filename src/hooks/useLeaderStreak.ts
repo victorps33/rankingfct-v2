@@ -29,8 +29,17 @@ export function useLeaderStreak() {
 
       if (error) throw error;
 
-      // Calculate weeks since competition start
-      const competitionStart = new Date(currentCompetition.created_at);
+      // Calculate weeks since first match (true competition start)
+      const { data: firstMatchData } = await supabase
+        .from('matches')
+        .select('played_at')
+        .eq('competition_id', currentCompetition.id)
+        .order('played_at', { ascending: true })
+        .limit(1);
+
+      const competitionStart = firstMatchData && firstMatchData.length > 0
+        ? new Date(firstMatchData[0].played_at)
+        : new Date(currentCompetition.created_at);
       const now = new Date();
       const weeksSinceStart = Math.floor(
         (now.getTime() - competitionStart.getTime()) / (7 * 24 * 60 * 60 * 1000)
@@ -113,7 +122,15 @@ export function useLeaderStreak() {
     } catch (error) {
       console.error('Error calculating leader streak:', error);
       // Fallback to current leader with dynamic weeks
-      const competitionStart = new Date(currentCompetition.created_at);
+      const { data: firstMatchData } = await supabase
+        .from('matches')
+        .select('played_at')
+        .eq('competition_id', currentCompetition.id)
+        .order('played_at', { ascending: true })
+        .limit(1);
+      const competitionStart = firstMatchData && firstMatchData.length > 0
+        ? new Date(firstMatchData[0].played_at)
+        : new Date(currentCompetition.created_at);
       const now = new Date();
       const weeksSinceStart = Math.floor(
         (now.getTime() - competitionStart.getTime()) / (7 * 24 * 60 * 60 * 1000)
