@@ -29,9 +29,15 @@ export function useLeaderStreak() {
 
       if (error) throw error;
 
+      // Calculate weeks since competition start
+      const competitionStart = new Date(currentCompetition.created_at);
+      const now = new Date();
+      const weeksSinceStart = Math.floor(
+        (now.getTime() - competitionStart.getTime()) / (7 * 24 * 60 * 60 * 1000)
+      );
+
       if (!snapshots || snapshots.length === 0) {
-        // No snapshots, return default (9 weeks as specified by user)
-        // Get current leader from competition_players
+        // No snapshots — use weeks since competition creation
         const { data: players } = await supabase
           .from('competition_players')
           .select('id, current_rating')
@@ -42,7 +48,7 @@ export function useLeaderStreak() {
         if (players && players.length > 0) {
           setLeaderStreak({
             playerId: players[0].id,
-            weeksAsLeader: 9, // Default as per user's request
+            weeksAsLeader: weeksSinceStart,
           });
         }
         setLoading(false);
@@ -95,11 +101,9 @@ export function useLeaderStreak() {
         }
       }
 
-      // If we found snapshots but weeksAsLeader is low, 
-      // use the default 9 weeks if the current leader is André
-      // This handles the initial case where we don't have enough snapshot history
+      // If snapshots don't cover full history, use weeks since competition start
       if (weeksAsLeader < 2) {
-        weeksAsLeader = 9; // Default as per user's request
+        weeksAsLeader = weeksSinceStart;
       }
 
       setLeaderStreak({
@@ -108,7 +112,12 @@ export function useLeaderStreak() {
       });
     } catch (error) {
       console.error('Error calculating leader streak:', error);
-      // Fallback to current leader with default weeks
+      // Fallback to current leader with dynamic weeks
+      const competitionStart = new Date(currentCompetition.created_at);
+      const now = new Date();
+      const weeksSinceStart = Math.floor(
+        (now.getTime() - competitionStart.getTime()) / (7 * 24 * 60 * 60 * 1000)
+      );
       const { data: players } = await supabase
         .from('competition_players')
         .select('id, current_rating')
@@ -119,7 +128,7 @@ export function useLeaderStreak() {
       if (players && players.length > 0) {
         setLeaderStreak({
           playerId: players[0].id,
-          weeksAsLeader: 9,
+          weeksAsLeader: weeksSinceStart,
         });
       }
     } finally {
