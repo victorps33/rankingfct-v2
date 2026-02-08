@@ -233,7 +233,7 @@ export default function Leaderboard() {
                     <TableHead className="text-center font-semibold">
                       <Tooltip>
                         <TooltipTrigger asChild>
-                          <span className="cursor-help">W–L–D</span>
+                          <span className="cursor-help">V–D–E</span>
                         </TooltipTrigger>
                         <TooltipContent>
                           <p>Vitórias – Derrotas – Empates</p>
