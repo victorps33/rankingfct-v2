@@ -196,6 +196,7 @@ export default function Matches() {
                   playerA={players.find(p => p.id === playerAId)!}
                   playerB={players.find(p => p.id === playerBId)!}
                   kFactor={currentCompetition?.k_factor || 64}
+                  allPlayers={players}
                 />
               )}
 
@@ -330,24 +331,45 @@ function MatchSimulationPreview({
   playerA,
   playerB,
   kFactor,
+  allPlayers,
 }: {
   playerA: CompetitionPlayerWithProfile;
   playerB: CompetitionPlayerWithProfile;
   kFactor: number;
+  allPlayers: CompetitionPlayerWithProfile[];
 }) {
   const simulation = useMemo(() => {
     const ratingA = playerA.current_rating;
     const ratingB = playerB.current_rating;
     
-    // Calculate expected score (probability of A winning)
     const expectedA = calculateExpectedScore(ratingA, ratingB);
     const expectedB = 1 - expectedA;
     
-    // Calculate points if A wins (2-0 or 2-1)
     const { deltaA: deltaAWin } = calculateNewRatingsFromSets(ratingA, ratingB, 2, 0, kFactor);
-    
-    // Calculate points if B wins (0-2 or 1-2)
     const { deltaA: deltaALoss } = calculateNewRatingsFromSets(ratingA, ratingB, 0, 2, kFactor);
+    
+    // Calculate current ranking positions
+    const sortedByRating = [...allPlayers].sort((a, b) => b.current_rating - a.current_rating);
+    const currentRankA = sortedByRating.findIndex(p => p.id === playerA.id) + 1;
+    const currentRankB = sortedByRating.findIndex(p => p.id === playerB.id) + 1;
+    
+    // Simulate rankings if A wins
+    const ratingsIfAWins = allPlayers.map(p => ({
+      id: p.id,
+      rating: p.id === playerA.id ? ratingA + deltaAWin : p.id === playerB.id ? ratingB - deltaAWin : p.current_rating,
+    }));
+    ratingsIfAWins.sort((a, b) => b.rating - a.rating);
+    const rankAIfAWins = ratingsIfAWins.findIndex(p => p.id === playerA.id) + 1;
+    const rankBIfAWins = ratingsIfAWins.findIndex(p => p.id === playerB.id) + 1;
+    
+    // Simulate rankings if B wins
+    const ratingsIfBWins = allPlayers.map(p => ({
+      id: p.id,
+      rating: p.id === playerA.id ? ratingA + deltaALoss : p.id === playerB.id ? ratingB - deltaALoss : p.current_rating,
+    }));
+    ratingsIfBWins.sort((a, b) => b.rating - a.rating);
+    const rankAIfBWins = ratingsIfBWins.findIndex(p => p.id === playerA.id) + 1;
+    const rankBIfBWins = ratingsIfBWins.findIndex(p => p.id === playerB.id) + 1;
     
     return {
       ratingA,
@@ -359,11 +381,30 @@ function MatchSimulationPreview({
       pointsALoss: deltaALoss,
       pointsBWin: -deltaALoss,
       pointsBLoss: -deltaAWin,
+      currentRankA,
+      currentRankB,
+      rankAIfAWins,
+      rankBIfAWins,
+      rankAIfBWins,
+      rankBIfBWins,
+      ratingAIfAWins: ratingA + deltaAWin,
+      ratingBIfAWins: ratingB - deltaAWin,
+      ratingAIfBWins: ratingA + deltaALoss,
+      ratingBIfBWins: ratingB - deltaALoss,
     };
-  }, [playerA, playerB, kFactor]);
+  }, [playerA, playerB, kFactor, allPlayers]);
 
   const nameA = playerA.profile?.display_name || 'Jogador A';
   const nameB = playerB.profile?.display_name || 'Jogador B';
+  const shortNameA = nameA.split(' ')[0];
+  const shortNameB = nameB.split(' ')[0];
+
+  const formatRankChange = (current: number, next: number) => {
+    const diff = current - next; // positive = moved up
+    if (diff > 0) return <span className="text-win text-xs font-medium">▲{diff}</span>;
+    if (diff < 0) return <span className="text-loss text-xs font-medium">▼{Math.abs(diff)}</span>;
+    return <span className="text-muted-foreground text-xs">–</span>;
+  };
 
   return (
     <div className="p-4 rounded-lg bg-primary/5 border border-primary/20 space-y-3">
@@ -416,22 +457,75 @@ function MatchSimulationPreview({
         </div>
       </div>
 
-      {/* Points Preview */}
+      {/* Scenario Preview */}
       <div className="grid grid-cols-2 gap-3">
-        <div className="p-2 rounded-md bg-win/10 border border-win/20">
-          <div className="text-xs text-muted-foreground mb-1">Se {nameA.split(' ')[0]} vencer</div>
-          <div className="flex items-center gap-1">
-            <TrendingUp className="h-3 w-3 text-win" />
-            <span className="text-sm font-bold text-win">+{simulation.pointsAWin}</span>
-            <span className="text-xs text-muted-foreground">pts</span>
+        {/* If A wins */}
+        <div className="p-3 rounded-md bg-win/10 border border-win/20 space-y-2">
+          <div className="text-xs text-muted-foreground font-medium">Se {shortNameA} vencer</div>
+          <div className="space-y-1.5">
+            <div className="flex items-center justify-between">
+              <span className="text-xs text-muted-foreground">{shortNameA}</span>
+              <div className="flex items-center gap-1.5">
+                <span className="text-sm font-bold text-win">{simulation.ratingAIfAWins}</span>
+                <span className="text-xs text-win">(+{simulation.pointsAWin})</span>
+              </div>
+            </div>
+            <div className="flex items-center justify-between">
+              <span className="text-xs text-muted-foreground">{shortNameB}</span>
+              <div className="flex items-center gap-1.5">
+                <span className="text-sm font-bold text-loss">{simulation.ratingBIfAWins}</span>
+                <span className="text-xs text-loss">({-simulation.pointsAWin})</span>
+              </div>
+            </div>
+            <div className="border-t border-win/20 pt-1.5 mt-1">
+              <div className="flex items-center justify-between text-xs">
+                <span className="text-muted-foreground">Ranking</span>
+                <div className="flex items-center gap-2">
+                  <span>{shortNameA}: {simulation.rankAIfAWins}º {formatRankChange(simulation.currentRankA, simulation.rankAIfAWins)}</span>
+                </div>
+              </div>
+              <div className="flex items-center justify-between text-xs">
+                <span></span>
+                <div className="flex items-center gap-2">
+                  <span>{shortNameB}: {simulation.rankBIfAWins}º {formatRankChange(simulation.currentRankB, simulation.rankBIfAWins)}</span>
+                </div>
+              </div>
+            </div>
           </div>
         </div>
-        <div className="p-2 rounded-md bg-win/10 border border-win/20">
-          <div className="text-xs text-muted-foreground mb-1">Se {nameB.split(' ')[0]} vencer</div>
-          <div className="flex items-center gap-1">
-            <TrendingUp className="h-3 w-3 text-win" />
-            <span className="text-sm font-bold text-win">+{simulation.pointsBWin}</span>
-            <span className="text-xs text-muted-foreground">pts</span>
+        
+        {/* If B wins */}
+        <div className="p-3 rounded-md bg-win/10 border border-win/20 space-y-2">
+          <div className="text-xs text-muted-foreground font-medium">Se {shortNameB} vencer</div>
+          <div className="space-y-1.5">
+            <div className="flex items-center justify-between">
+              <span className="text-xs text-muted-foreground">{shortNameB}</span>
+              <div className="flex items-center gap-1.5">
+                <span className="text-sm font-bold text-win">{simulation.ratingBIfBWins}</span>
+                <span className="text-xs text-win">(+{simulation.pointsBWin})</span>
+              </div>
+            </div>
+            <div className="flex items-center justify-between">
+              <span className="text-xs text-muted-foreground">{shortNameA}</span>
+              <div className="flex items-center gap-1.5">
+                <span className="text-sm font-bold text-loss">{simulation.ratingAIfBWins}</span>
+                <span className="text-xs text-loss">({simulation.pointsALoss})</span>
+              </div>
+            </div>
+            <div className="border-t border-win/20 pt-1.5 mt-1">
+              <div className="flex items-center justify-between text-xs">
+                <span className="text-muted-foreground">Ranking</span>
+                <div className="flex items-center gap-2">
+                  <span>{shortNameB}: {simulation.rankBIfBWins}º {formatRankChange(simulation.currentRankB, simulation.rankBIfBWins)}</span>
+                </div>
+              </div>
+              <div className="flex items-center justify-between text-xs">
+                <span></span>
+                <div className="flex items-center gap-2">
+                  <span>{shortNameA}: {simulation.rankAIfBWins}º {formatRankChange(simulation.currentRankA, simulation.rankAIfBWins)}</span>
+                </div>
+              </div>
+            </div>
           </div>
         </div>
       </div>
