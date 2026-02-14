@@ -82,14 +82,54 @@ export default function Leaderboard() {
     return lastMatches;
   }, [players, matches]);
 
+  // Inactivity penalty: -20 pts per 15 days inactive, counting from 2026-02-14
+  const INACTIVITY_RULE_START = new Date('2026-02-14T00:00:00');
+  const INACTIVITY_PERIOD_DAYS = 15;
+  const INACTIVITY_PENALTY_PER_PERIOD = 20;
+
+  const playerInactivityPenalty = useMemo(() => {
+    const penalties: Record<string, number> = {};
+    const now = new Date();
+
+    if (now < INACTIVITY_RULE_START) {
+      // Rule not yet in effect
+      for (const player of players) penalties[player.id] = 0;
+      return penalties;
+    }
+
+    for (const player of players) {
+      const lastMatch = playerLastMatch[player.id];
+      // Start counting from max(lastMatchDate, rule start date)
+      const referenceDate = lastMatch && lastMatch > INACTIVITY_RULE_START
+        ? lastMatch
+        : INACTIVITY_RULE_START;
+
+      const diffMs = now.getTime() - referenceDate.getTime();
+      const diffDays = Math.floor(diffMs / (1000 * 60 * 60 * 24));
+      const periods = Math.floor(diffDays / INACTIVITY_PERIOD_DAYS);
+      penalties[player.id] = periods * INACTIVITY_PENALTY_PER_PERIOD;
+    }
+    return penalties;
+  }, [players, playerLastMatch]);
+
+  // Effective rating = current_rating - inactivity penalty
+  const getEffectiveRating = (player: typeof players[0]) => {
+    return player.current_rating - (playerInactivityPenalty[player.id] || 0);
+  };
+
+  // Sort players by effective rating
+  const sortedPlayers = useMemo(() => {
+    return [...players].sort((a, b) => getEffectiveRating(b) - getEffectiveRating(a));
+  }, [players, playerInactivityPenalty]);
+
   // Filter players by search
   const filteredPlayers = useMemo(() => {
-    if (!searchQuery.trim()) return players;
+    if (!searchQuery.trim()) return sortedPlayers;
     const query = searchQuery.toLowerCase();
-    return players.filter(p => 
+    return sortedPlayers.filter(p => 
       p.profile?.display_name?.toLowerCase().includes(query)
     );
-  }, [players, searchQuery]);
+  }, [sortedPlayers, searchQuery]);
 
   if (!currentCompetition) {
     return (
@@ -260,10 +300,12 @@ export default function Leaderboard() {
                 <TableBody>
                   <AnimatePresence>
                     {filteredPlayers.map((player, index) => {
-                      const position = players.indexOf(player) + 1;
+                      const position = sortedPlayers.indexOf(player) + 1;
                       const stats = getPlayerStats(player.id);
                       const ratingChange = playerRatingChanges[player.id] || 0;
                       const lastMatch = playerLastMatch[player.id];
+                      const penalty = playerInactivityPenalty[player.id] || 0;
+                      const effectiveRating = getEffectiveRating(player);
                       const isTop3 = position <= 3;
                       const winRate = getWinRate(stats);
 
@@ -317,18 +359,28 @@ export default function Leaderboard() {
 
                           {/* Rating */}
                           <TableCell className="text-center">
-                            <span className={cn(
-                              "inline-flex items-center justify-center min-w-[65px] px-3 py-1.5 rounded-full font-bold text-sm transition-transform group-hover:scale-105",
-                              isTop3 
-                                ? position === 1 
-                                  ? "bg-gold/20 text-gold" 
-                                  : position === 2 
-                                    ? "bg-silver/20 text-silver"
-                                    : "bg-bronze/20 text-bronze"
-                                : "bg-primary/10 text-primary"
-                            )}>
-                              {player.current_rating}
-                            </span>
+                            <Tooltip>
+                              <TooltipTrigger asChild>
+                                <span className={cn(
+                                  "inline-flex items-center justify-center min-w-[65px] px-3 py-1.5 rounded-full font-bold text-sm transition-transform group-hover:scale-105",
+                                  isTop3 
+                                    ? position === 1 
+                                      ? "bg-gold/20 text-gold" 
+                                      : position === 2 
+                                        ? "bg-silver/20 text-silver"
+                                        : "bg-bronze/20 text-bronze"
+                                    : "bg-primary/10 text-primary"
+                                )}>
+                                  {effectiveRating}
+                                </span>
+                              </TooltipTrigger>
+                              {penalty > 0 && (
+                                <TooltipContent>
+                                  <p>Rating base: {player.current_rating}</p>
+                                  <p className="text-loss">Penalidade inatividade: -{penalty}</p>
+                                </TooltipContent>
+                              )}
+                            </Tooltip>
                           </TableCell>
 
                           {/* 7d Change */}
@@ -402,7 +454,7 @@ export default function Leaderboard() {
               >
                 <span>
                   Rating médio: <strong className="text-foreground">
-                    {Math.round(players.reduce((acc, p) => acc + p.current_rating, 0) / players.length)}
+                    {Math.round(players.reduce((acc, p) => acc + getEffectiveRating(p), 0) / players.length)}
                   </strong>
                 </span>
                 <span>•</span>
