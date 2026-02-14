@@ -703,9 +703,9 @@ export default function WeeklyHighlights() {
                       </div>
                       <div className="flex-1 min-w-0">
                         <p className="font-medium truncate">{entry.playerName}</p>
-                        <p className="text-xs text-muted-foreground">
-                          {entry.isCurrent ? 'Líder atual' : 'Ex-líder'}
-                        </p>
+                        {entry.isCurrent && (
+                          <p className="text-xs text-muted-foreground">Líder atual</p>
+                        )}
                       </div>
                       <div className={cn(
                         "flex items-center gap-1 font-bold text-sm",
