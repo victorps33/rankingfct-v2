@@ -681,7 +681,7 @@ export default function WeeklyHighlights() {
               <CardHeader className="pb-2">
                 <CardTitle className="flex items-center gap-2 text-base font-semibold">
                   <Crown className="h-5 w-5 text-gold" />
-                  Semanas no Topo
+                  Semanas Consecutivas no Topo
                   <span className="ml-auto text-xs font-normal text-muted-foreground">Geral</span>
                 </CardTitle>
               </CardHeader>
