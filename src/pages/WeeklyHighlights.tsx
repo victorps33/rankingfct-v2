@@ -10,11 +10,13 @@ import {
   ArrowUpRight,
   ArrowDownRight,
   Flame,
-  Percent
+  Percent,
+  Crown
 } from 'lucide-react';
 import { useCompetitionPlayers } from '@/hooks/useCompetitionPlayers';
 import { useNewMatches } from '@/hooks/useNewMatches';
 import { useCompetition } from '@/contexts/CompetitionContext';
+import { useLeaderStreak } from '@/hooks/useLeaderStreak';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { cn } from '@/lib/utils';
@@ -34,6 +36,7 @@ export default function WeeklyHighlights() {
   const { currentCompetition } = useCompetition();
   const { players, loading: playersLoading } = useCompetitionPlayers();
   const { matches, loading: matchesLoading } = useNewMatches();
+  const { leaderStreak } = useLeaderStreak();
   const [periodDays, setPeriodDays] = useState<PeriodDays>(7);
 
   const loading = playersLoading || matchesLoading;
@@ -663,6 +666,49 @@ export default function WeeklyHighlights() {
           </Card>
         </motion.div>
       </div>
+
+      {/* Semanas no Topo — not filtered by period */}
+      {leaderStreak && (() => {
+        const leaderPlayer = players.find(p => p.id === leaderStreak.playerId);
+        if (!leaderPlayer) return null;
+        return (
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.55 }}
+          >
+            <Card className="bg-card border shadow-sm">
+              <CardHeader className="pb-2">
+                <CardTitle className="flex items-center gap-2 text-base font-semibold">
+                  <Crown className="h-5 w-5 text-gold" />
+                  Semanas no Topo
+                  <span className="ml-auto text-xs font-normal text-muted-foreground">Geral</span>
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="pt-0">
+                <Link 
+                  to={`/players/${leaderPlayer.id}`}
+                  className="block"
+                >
+                  <div className="flex items-center gap-3 px-3 py-3 rounded-lg bg-gold/10 hover:bg-gold/20 transition-all">
+                    <div className="h-8 w-8 rounded-full flex items-center justify-center font-bold text-sm shrink-0 bg-gold text-white">
+                      <Crown className="h-4 w-4" />
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <p className="font-medium truncate">{leaderPlayer.profile?.display_name || 'Jogador'}</p>
+                      <p className="text-xs text-muted-foreground">Líder atual do ranking</p>
+                    </div>
+                    <div className="flex items-center gap-1 font-bold text-gold text-sm">
+                      <Crown className="h-4 w-4" />
+                      {leaderStreak.weeksAsLeader} sem.
+                    </div>
+                  </div>
+                </Link>
+              </CardContent>
+            </Card>
+          </motion.div>
+        );
+      })()}
     </div>
   );
 }
