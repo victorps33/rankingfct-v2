@@ -29,11 +29,12 @@ export function useLeaderStreak() {
     }
 
     try {
-      // Get all players with profiles
+      // 1. Get all players with profiles and current ratings
       const { data: allPlayers, error: playersError } = await supabase
         .from('competition_players')
-        .select('id, initial_rating, current_rating, profile:global_profiles(display_name)')
-        .eq('competition_id', currentCompetition.id);
+        .select('id, current_rating, profile:global_profiles(display_name)')
+        .eq('competition_id', currentCompetition.id)
+        .order('current_rating', { ascending: false });
 
       if (playersError) throw playersError;
       if (!allPlayers || allPlayers.length === 0) {
@@ -41,105 +42,115 @@ export function useLeaderStreak() {
         return;
       }
 
-      // Get all non-legacy matches in chronological order
-      const { data: allMatches, error: matchesError } = await supabase
-        .from('matches')
-        .select('played_at, player_a_id, player_b_id, rating_after_a, rating_after_b')
+      // 2. Get all snapshots ordered by date
+      const { data: snapshots, error: snapError } = await supabase
+        .from('rating_snapshots')
+        .select('snapshot_date, player_id, rating')
         .eq('competition_id', currentCompetition.id)
-        .eq('is_legacy', false)
-        .order('played_at', { ascending: true });
+        .order('snapshot_date', { ascending: true });
 
-      if (matchesError) throw matchesError;
+      if (snapError) throw snapError;
 
-      // Competition start: Nov 29, 2025 as specified by user
+      // Competition start date (hardcoded as per user request)
       const competitionStart = new Date('2025-11-29T00:00:00');
       const now = new Date();
 
-      // Build a timeline of leader changes
-      // Initialize ratings
-      const ratings: Record<string, number> = {};
-      for (const p of allPlayers) {
-        ratings[p.id] = p.initial_rating;
-      }
-
-      // Track leader periods: array of { playerId, startDate }
-      interface LeaderPeriod {
-        playerId: string;
-        startDate: Date;
-        endDate: Date | null; // null = still current
-      }
-
-      const getLeader = (r: Record<string, number>): string | null => {
-        let maxId: string | null = null;
-        let maxRating = -Infinity;
-        for (const [id, rating] of Object.entries(r)) {
-          if (rating > maxRating) {
-            maxRating = rating;
-            maxId = id;
-          }
-        }
-        return maxId;
-      };
-
-      const periods: LeaderPeriod[] = [];
-      let currentLeader: string | null = null;
-
-      // Don't assign a leader before any match — all ratings are equal initially.
-      // Start tracking only after the first match creates a rating difference.
-
-      // Replay matches
-      for (const match of allMatches || []) {
-        ratings[match.player_a_id] = match.rating_after_a;
-        ratings[match.player_b_id] = match.rating_after_b;
-
-        const newLeader = getLeader(ratings);
-        if (newLeader && newLeader !== currentLeader) {
-          // Close previous period
-          if (periods.length > 0) {
-            periods[periods.length - 1].endDate = new Date(match.played_at);
-          }
-          // Open new period — for the very first leader, start from competitionStart
-          const startDate = periods.length === 0 ? competitionStart : new Date(match.played_at);
-          periods.push({ playerId: newLeader, startDate, endDate: null });
-          currentLeader = newLeader;
-        }
-      }
-
-      // Calculate total weeks per player
-      const playerWeeks: Record<string, number> = {};
-      for (const period of periods) {
-        const end = period.endDate || now;
-        const diffMs = end.getTime() - period.startDate.getTime();
-        const weeks = Math.floor(diffMs / (7 * 24 * 60 * 60 * 1000));
-        playerWeeks[period.playerId] = (playerWeeks[period.playerId] || 0) + weeks;
-      }
-
-      // Build player name map
+      // Build name map
       const nameMap: Record<string, string> = {};
       for (const p of allPlayers) {
         const profile = p.profile as any;
         nameMap[p.id] = profile?.display_name || 'Jogador';
       }
 
-      // Current leader
-      const actualCurrentLeader = currentLeader;
+      // Current leader by current_rating
+      const currentLeaderId = allPlayers[0].id;
 
-      // Build history sorted by total weeks desc
+      // 3. Build timeline of leaders from snapshots
+      // Group snapshots by date, find #1 at each snapshot
+      const snapshotsByDate = new Map<string, { player_id: string; rating: number }[]>();
+      for (const snap of (snapshots || [])) {
+        if (!snapshotsByDate.has(snap.snapshot_date)) {
+          snapshotsByDate.set(snap.snapshot_date, []);
+        }
+        snapshotsByDate.get(snap.snapshot_date)!.push({
+          player_id: snap.player_id,
+          rating: snap.rating,
+        });
+      }
+
+      const sortedDates = Array.from(snapshotsByDate.keys()).sort(
+        (a, b) => new Date(a).getTime() - new Date(b).getTime()
+      );
+
+      // Build leader timeline: [{playerId, from, to}]
+      interface LeaderPeriod {
+        playerId: string;
+        from: Date;
+        to: Date | null; // null = still current
+      }
+
+      const periods: LeaderPeriod[] = [];
+
+      // Determine leader at each checkpoint (snapshots + current)
+      const checkpoints: { date: Date; leaderId: string }[] = [];
+
+      for (const dateStr of sortedDates) {
+        const playersAtDate = snapshotsByDate.get(dateStr)!;
+        const leader = playersAtDate.reduce((max, p) =>
+          p.rating > max.rating ? p : max
+        );
+        checkpoints.push({ date: new Date(dateStr), leaderId: leader.player_id });
+      }
+
+      // Add current state as final checkpoint
+      checkpoints.push({ date: now, leaderId: currentLeaderId });
+
+      // Build periods from checkpoints
+      let prevLeader: string | null = null;
+      let periodStart = competitionStart;
+
+      for (const cp of checkpoints) {
+        if (prevLeader === null) {
+          // First checkpoint — leader from competition start to this point
+          prevLeader = cp.leaderId;
+          periodStart = competitionStart;
+        } else if (cp.leaderId !== prevLeader) {
+          // Leader changed — close previous period
+          periods.push({ playerId: prevLeader, from: periodStart, to: cp.date });
+          prevLeader = cp.leaderId;
+          periodStart = cp.date;
+        }
+      }
+
+      // Close the final period (current leader, still active)
+      if (prevLeader) {
+        periods.push({ playerId: prevLeader, from: periodStart, to: null });
+      }
+
+      // 4. Calculate total weeks per player
+      const playerWeeks: Record<string, number> = {};
+      for (const period of periods) {
+        const end = period.to || now;
+        const diffMs = end.getTime() - period.from.getTime();
+        const weeks = Math.floor(diffMs / (7 * 24 * 60 * 60 * 1000));
+        playerWeeks[period.playerId] = (playerWeeks[period.playerId] || 0) + weeks;
+      }
+
+      // 5. Build history sorted by total weeks desc
       const history: LeaderHistory[] = Object.entries(playerWeeks)
-        .filter(([, weeks]) => weeks > 0 || actualCurrentLeader !== null)
         .map(([playerId, totalWeeks]) => ({
           playerId,
           playerName: nameMap[playerId] || 'Jogador',
           totalWeeks,
-          isCurrent: playerId === actualCurrentLeader,
+          isCurrent: playerId === currentLeaderId,
         }))
         .sort((a, b) => b.totalWeeks - a.totalWeeks);
 
-      // Include current leader even if 0 weeks (just took over)
-      if (actualCurrentLeader && !history.find(h => h.playerId === actualCurrentLeader)) {
+      // Include current leader even if 0 weeks
+      if (!history.find(h => h.playerId === currentLeaderId)) {
         history.push({
-          playerId: actualCurrentLeader,
-          playerName: nameMap[actualCurrentLeader] || 'Jogador',
+          playerId: currentLeaderId,
+          playerName: nameMap[currentLeaderId] || 'Jogador',
           totalWeeks: 0,
           isCurrent: true,
         });
@@ -147,13 +158,13 @@ export function useLeaderStreak() {
 
       setLeaderHistory(history);
 
-      // Current leader streak (consecutive from now)
-      if (actualCurrentLeader && periods.length > 0) {
-        const lastPeriod = periods[periods.length - 1];
+      // Current leader consecutive streak
+      const lastPeriod = periods[periods.length - 1];
+      if (lastPeriod && lastPeriod.playerId === currentLeaderId) {
         const consecutiveWeeks = Math.floor(
-          (now.getTime() - lastPeriod.startDate.getTime()) / (7 * 24 * 60 * 60 * 1000)
+          (now.getTime() - lastPeriod.from.getTime()) / (7 * 24 * 60 * 60 * 1000)
         );
-        setLeaderStreak({ playerId: actualCurrentLeader, weeksAsLeader: consecutiveWeeks });
+        setLeaderStreak({ playerId: currentLeaderId, weeksAsLeader: consecutiveWeeks });
       }
     } catch (error) {
       console.error('Error calculating leader streak:', error);
