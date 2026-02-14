@@ -82,11 +82,10 @@ export function useLeaderStreak() {
       };
 
       const periods: LeaderPeriod[] = [];
-      let currentLeader = getLeader(ratings);
+      let currentLeader: string | null = null;
 
-      if (currentLeader) {
-        periods.push({ playerId: currentLeader, startDate: competitionStart, endDate: null });
-      }
+      // Don't assign a leader before any match — all ratings are equal initially.
+      // Start tracking only after the first match creates a rating difference.
 
       // Replay matches
       for (const match of allMatches || []) {
@@ -99,8 +98,9 @@ export function useLeaderStreak() {
           if (periods.length > 0) {
             periods[periods.length - 1].endDate = new Date(match.played_at);
           }
-          // Open new period
-          periods.push({ playerId: newLeader, startDate: new Date(match.played_at), endDate: null });
+          // Open new period — for the very first leader, start from competitionStart
+          const startDate = periods.length === 0 ? competitionStart : new Date(match.played_at);
+          periods.push({ playerId: newLeader, startDate, endDate: null });
           currentLeader = newLeader;
         }
       }
