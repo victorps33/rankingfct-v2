@@ -4,6 +4,7 @@ import { motion } from 'framer-motion';
 import { ArrowLeft, TrendingUp, Trophy, Swords, XCircle, User, Clock } from 'lucide-react';
 import { format } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
+import { getInactivityPenaltyEntries } from '@/lib/inactivity';
 import { useCompetitionPlayers } from '@/hooks/useCompetitionPlayers';
 import { useNewMatches } from '@/hooks/useNewMatches';
 import { useCompetition } from '@/contexts/CompetitionContext';
@@ -25,35 +26,13 @@ export default function PlayerDetail() {
   const stats = id ? getPlayerStats(id) : { wins: 0, losses: 0, draws: 0, games: 0 };
   const ratingHistory = id && player ? getPlayerRatingHistory(id, player.initial_rating) : [];
 
-  // Inactivity penalty entries (one per 15-day period, with dates)
+  // Inactivity penalty entries using fixed 15-day windows from 01/03/2026
   const inactivityPenaltyEntries = useMemo(() => {
     if (!player || !id) return [];
-    const INACTIVITY_RULE_START = new Date('2026-02-14T00:00:00');
-    const INACTIVITY_PERIOD_DAYS = 15;
-    const INACTIVITY_PENALTY_PER_PERIOD = 20;
-    const now = new Date();
-    if (now < INACTIVITY_RULE_START) return [];
-
     const playerMatches = matches.filter(
       m => m.player_a_id === id || m.player_b_id === id
     );
-    const lastMatchDate = playerMatches.length > 0 ? new Date(playerMatches[0].played_at) : null;
-    const playerCreatedAt = new Date(player.created_at);
-
-    const referenceDate = lastMatchDate
-      ? (lastMatchDate > INACTIVITY_RULE_START ? lastMatchDate : INACTIVITY_RULE_START)
-      : (playerCreatedAt > INACTIVITY_RULE_START ? playerCreatedAt : INACTIVITY_RULE_START);
-
-    const diffDays = Math.floor((now.getTime() - referenceDate.getTime()) / (1000 * 60 * 60 * 24));
-    const periods = Math.floor(diffDays / INACTIVITY_PERIOD_DAYS);
-
-    const entries: { date: Date; penalty: number }[] = [];
-    for (let i = 1; i <= periods; i++) {
-      const penaltyDate = new Date(referenceDate);
-      penaltyDate.setDate(penaltyDate.getDate() + i * INACTIVITY_PERIOD_DAYS);
-      entries.push({ date: penaltyDate, penalty: INACTIVITY_PENALTY_PER_PERIOD });
-    }
-    return entries;
+    return getInactivityPenaltyEntries(new Date(player.created_at), playerMatches);
   }, [player, id, matches]);
 
   const totalInactivityPenalty = inactivityPenaltyEntries.reduce((sum, e) => sum + e.penalty, 0);
@@ -254,13 +233,13 @@ export default function PlayerDetail() {
               <div className="space-y-3">
                 {/* Merge matches and penalty entries chronologically (newest first) */}
                 {(() => {
-                  type TimelineEntry =
+                   type TimelineEntry =
                     | { type: 'match'; date: Date; match: typeof matches[0] }
-                    | { type: 'penalty'; date: Date; penalty: number };
+                    | { type: 'penalty'; date: Date; penalty: number; windowStart: Date; windowEnd: Date };
 
                   const timeline: TimelineEntry[] = [
                     ...matches.map(m => ({ type: 'match' as const, date: new Date(m.played_at), match: m })),
-                    ...inactivityPenaltyEntries.map(e => ({ type: 'penalty' as const, date: e.date, penalty: e.penalty })),
+                    ...inactivityPenaltyEntries.map(e => ({ type: 'penalty' as const, date: e.windowEnd, penalty: e.penalty, windowStart: e.windowStart, windowEnd: e.windowEnd })),
                   ].sort((a, b) => b.date.getTime() - a.date.getTime());
 
                   return timeline.map((entry, idx) => {
@@ -276,7 +255,7 @@ export default function PlayerDetail() {
                               <span className="font-medium text-loss">Penalidade por inatividade</span>
                             </div>
                             <p className="text-sm text-muted-foreground">
-                              {format(entry.date, 'dd/MM/yyyy', { locale: ptBR })} — 15 dias sem partidas
+                              {format(entry.windowStart, 'dd/MM', { locale: ptBR })} – {format(entry.windowEnd, 'dd/MM/yyyy', { locale: ptBR })} — sem partidas
                             </p>
                           </div>
                           <div className="text-right">

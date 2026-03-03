@@ -6,6 +6,7 @@ import { useNewMatches } from '@/hooks/useNewMatches';
 import { useCompetition } from '@/contexts/CompetitionContext';
 import { useCompetitionMembers } from '@/hooks/useCompetitionMembers';
 import { useLeaderStreak } from '@/hooks/useLeaderStreak';
+import { getTotalInactivityPenalty } from '@/lib/inactivity';
 import { Card, CardContent } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Input } from '@/components/ui/input';
@@ -57,34 +58,20 @@ export default function Leaderboard() {
     return lastMatches;
   }, [players, matches]);
 
-  // Inactivity penalty: -20 pts per 15 days inactive, counting from 2026-02-14
-  const INACTIVITY_RULE_START = new Date('2026-02-14T00:00:00');
-  const INACTIVITY_PERIOD_DAYS = 15;
-  const INACTIVITY_PENALTY_PER_PERIOD = 20;
-
+  // Inactivity penalty using fixed 15-day windows from 01/03/2026
   const playerInactivityPenalty = useMemo(() => {
     const penalties: Record<string, number> = {};
-    const now = new Date();
-
-    if (now < INACTIVITY_RULE_START) {
-      for (const player of players) penalties[player.id] = 0;
-      return penalties;
-    }
-
     for (const player of players) {
-      const lastMatch = playerLastMatch[player.id];
-      const playerCreatedAt = new Date(player.created_at);
-      const referenceDate = lastMatch
-        ? (lastMatch > INACTIVITY_RULE_START ? lastMatch : INACTIVITY_RULE_START)
-        : (playerCreatedAt > INACTIVITY_RULE_START ? playerCreatedAt : INACTIVITY_RULE_START);
-
-      const diffMs = now.getTime() - referenceDate.getTime();
-      const diffDays = Math.floor(diffMs / (1000 * 60 * 60 * 24));
-      const periods = Math.floor(diffDays / INACTIVITY_PERIOD_DAYS);
-      penalties[player.id] = periods * INACTIVITY_PENALTY_PER_PERIOD;
+      const playerMatches = matches.filter(
+        m => m.player_a_id === player.id || m.player_b_id === player.id
+      );
+      penalties[player.id] = getTotalInactivityPenalty(
+        new Date(player.created_at),
+        playerMatches
+      );
     }
     return penalties;
-  }, [players, playerLastMatch]);
+  }, [players, matches]);
 
   // Calculate 7-day rating change for each player (includes inactivity penalty)
   const playerRatingChanges = useMemo(() => {
