@@ -246,7 +246,7 @@ export default function PlayerDetail() {
             </CardTitle>
           </CardHeader>
           <CardContent>
-            {matches.length === 0 ? (
+            {matches.length === 0 && inactivityPenaltyEntries.length === 0 ? (
               <p className="text-muted-foreground text-center py-8">
                 Nenhuma partida registrada
               </p>
