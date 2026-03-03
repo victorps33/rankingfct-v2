@@ -1,6 +1,7 @@
+import { useMemo } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { ArrowLeft, TrendingUp, Trophy, Swords, XCircle, User } from 'lucide-react';
+import { ArrowLeft, TrendingUp, Trophy, Swords, XCircle, User, Clock } from 'lucide-react';
 import { format } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 import { useCompetitionPlayers } from '@/hooks/useCompetitionPlayers';
@@ -23,6 +24,30 @@ export default function PlayerDetail() {
   const matches = id ? getPlayerMatches(id) : [];
   const stats = id ? getPlayerStats(id) : { wins: 0, losses: 0, draws: 0, games: 0 };
   const ratingHistory = id && player ? getPlayerRatingHistory(id, player.initial_rating) : [];
+
+  // Inactivity penalty calculation (mirrors Leaderboard logic)
+  const inactivityPenalty = useMemo(() => {
+    if (!player || !id) return 0;
+    const INACTIVITY_RULE_START = new Date('2026-02-14T00:00:00');
+    const INACTIVITY_PERIOD_DAYS = 15;
+    const INACTIVITY_PENALTY_PER_PERIOD = 20;
+    const now = new Date();
+    if (now < INACTIVITY_RULE_START) return 0;
+
+    const playerMatches = matches.filter(
+      m => m.player_a_id === id || m.player_b_id === id
+    );
+    const lastMatchDate = playerMatches.length > 0 ? new Date(playerMatches[0].played_at) : null;
+    const playerCreatedAt = new Date(player.created_at);
+
+    const referenceDate = lastMatchDate
+      ? (lastMatchDate > INACTIVITY_RULE_START ? lastMatchDate : INACTIVITY_RULE_START)
+      : (playerCreatedAt > INACTIVITY_RULE_START ? playerCreatedAt : INACTIVITY_RULE_START);
+
+    const diffDays = Math.floor((now.getTime() - referenceDate.getTime()) / (1000 * 60 * 60 * 24));
+    const periods = Math.floor(diffDays / INACTIVITY_PERIOD_DAYS);
+    return periods * INACTIVITY_PENALTY_PER_PERIOD;
+  }, [player, id, matches]);
 
   const loading = playersLoading || matchesLoading;
 
@@ -218,6 +243,28 @@ export default function PlayerDetail() {
               </p>
             ) : (
               <div className="space-y-3">
+                {/* Inactivity penalty entry */}
+                {inactivityPenalty > 0 && (
+                  <div className="p-4 rounded-lg bg-loss/10 flex items-center justify-between gap-4 border-l-4 border-l-loss border-dashed">
+                    <div className="flex-1">
+                      <div className="flex items-center gap-2">
+                        <Clock className="h-4 w-4 text-loss" />
+                        <span className="font-medium text-loss">Penalidade por inatividade</span>
+                      </div>
+                      <p className="text-sm text-muted-foreground">
+                        Sem partidas há mais de 15 dias (regra vigente desde 14/02/2026)
+                      </p>
+                    </div>
+                    <div className="text-right">
+                      <div className="font-mono font-bold text-xl text-loss">
+                        -{inactivityPenalty}
+                      </div>
+                      <p className="text-xs text-muted-foreground">
+                        pontos
+                      </p>
+                    </div>
+                  </div>
+                )}
                 {matches.map(match => {
                   const isPlayerA = match.player_a_id === player.id;
                   const opponent = isPlayerA ? match.player_b : match.player_a;
