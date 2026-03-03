@@ -99,10 +99,12 @@ export default function Leaderboard() {
 
     for (const player of players) {
       const lastMatch = playerLastMatch[player.id];
-      // Start counting from max(lastMatchDate, rule start date)
-      const referenceDate = lastMatch && lastMatch > INACTIVITY_RULE_START
-        ? lastMatch
-        : INACTIVITY_RULE_START;
+      const playerCreatedAt = new Date(player.created_at);
+      // If player never played, use their creation date as reference
+      // Otherwise use the latest of: last match, rule start date
+      const referenceDate = lastMatch
+        ? (lastMatch > INACTIVITY_RULE_START ? lastMatch : INACTIVITY_RULE_START)
+        : (playerCreatedAt > INACTIVITY_RULE_START ? playerCreatedAt : INACTIVITY_RULE_START);
 
       const diffMs = now.getTime() - referenceDate.getTime();
       const diffDays = Math.floor(diffMs / (1000 * 60 * 60 * 24));
