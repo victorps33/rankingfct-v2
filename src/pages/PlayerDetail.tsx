@@ -25,14 +25,14 @@ export default function PlayerDetail() {
   const stats = id ? getPlayerStats(id) : { wins: 0, losses: 0, draws: 0, games: 0 };
   const ratingHistory = id && player ? getPlayerRatingHistory(id, player.initial_rating) : [];
 
-  // Inactivity penalty calculation (mirrors Leaderboard logic)
-  const inactivityPenalty = useMemo(() => {
-    if (!player || !id) return 0;
+  // Inactivity penalty entries (one per 15-day period, with dates)
+  const inactivityPenaltyEntries = useMemo(() => {
+    if (!player || !id) return [];
     const INACTIVITY_RULE_START = new Date('2026-02-14T00:00:00');
     const INACTIVITY_PERIOD_DAYS = 15;
     const INACTIVITY_PENALTY_PER_PERIOD = 20;
     const now = new Date();
-    if (now < INACTIVITY_RULE_START) return 0;
+    if (now < INACTIVITY_RULE_START) return [];
 
     const playerMatches = matches.filter(
       m => m.player_a_id === id || m.player_b_id === id
@@ -46,8 +46,17 @@ export default function PlayerDetail() {
 
     const diffDays = Math.floor((now.getTime() - referenceDate.getTime()) / (1000 * 60 * 60 * 24));
     const periods = Math.floor(diffDays / INACTIVITY_PERIOD_DAYS);
-    return periods * INACTIVITY_PENALTY_PER_PERIOD;
+
+    const entries: { date: Date; penalty: number }[] = [];
+    for (let i = 1; i <= periods; i++) {
+      const penaltyDate = new Date(referenceDate);
+      penaltyDate.setDate(penaltyDate.getDate() + i * INACTIVITY_PERIOD_DAYS);
+      entries.push({ date: penaltyDate, penalty: INACTIVITY_PENALTY_PER_PERIOD });
+    }
+    return entries;
   }, [player, id, matches]);
+
+  const totalInactivityPenalty = inactivityPenaltyEntries.reduce((sum, e) => sum + e.penalty, 0);
 
   const loading = playersLoading || matchesLoading;
 
@@ -243,77 +252,93 @@ export default function PlayerDetail() {
               </p>
             ) : (
               <div className="space-y-3">
-                {/* Inactivity penalty entry */}
-                {inactivityPenalty > 0 && (
-                  <div className="p-4 rounded-lg bg-loss/10 flex items-center justify-between gap-4 border-l-4 border-l-loss border-dashed">
-                    <div className="flex-1">
-                      <div className="flex items-center gap-2">
-                        <Clock className="h-4 w-4 text-loss" />
-                        <span className="font-medium text-loss">Penalidade por inatividade</span>
-                      </div>
-                      <p className="text-sm text-muted-foreground">
-                        Sem partidas há mais de 15 dias (regra vigente desde 14/02/2026)
-                      </p>
-                    </div>
-                    <div className="text-right">
-                      <div className="font-mono font-bold text-xl text-loss">
-                        -{inactivityPenalty}
-                      </div>
-                      <p className="text-xs text-muted-foreground">
-                        pontos
-                      </p>
-                    </div>
-                  </div>
-                )}
-                {matches.map(match => {
-                  const isPlayerA = match.player_a_id === player.id;
-                  const opponent = isPlayerA ? match.player_b : match.player_a;
-                  const playerScore = isPlayerA ? match.score_a : match.score_b;
-                  const opponentScore = isPlayerA ? match.score_b : match.score_a;
-                  const delta = isPlayerA ? match.delta_a : -match.delta_a;
-                  const formattedDelta = formatDelta(delta);
-                  const result = getMatchResult(playerScore, opponentScore);
+                {/* Merge matches and penalty entries chronologically (newest first) */}
+                {(() => {
+                  type TimelineEntry =
+                    | { type: 'match'; date: Date; match: typeof matches[0] }
+                    | { type: 'penalty'; date: Date; penalty: number };
 
-                  return (
-                    <div
-                      key={match.id}
-                      className={cn(
-                        'p-4 rounded-lg bg-secondary/50 flex items-center justify-between gap-4',
-                        'border-l-4',
-                        result === 'win' && 'border-l-win',
-                        result === 'loss' && 'border-l-loss',
-                        result === 'draw' && 'border-l-draw'
-                      )}
-                    >
-                      <div className="flex-1">
-                        <div className="flex items-center gap-2">
-                          <span className="font-medium">vs {opponent.profile?.display_name || 'Jogador'}</span>
-                          <span className={cn('text-sm font-semibold', formattedDelta.colorClass)}>
-                            ({formattedDelta.text})
-                          </span>
-                        </div>
-                        <p className="text-sm text-muted-foreground">
-                          {format(new Date(match.played_at), 'dd/MM/yyyy HH:mm', { locale: ptBR })}
-                        </p>
-                      </div>
-                      <div className="text-right">
+                  const timeline: TimelineEntry[] = [
+                    ...matches.map(m => ({ type: 'match' as const, date: new Date(m.played_at), match: m })),
+                    ...inactivityPenaltyEntries.map(e => ({ type: 'penalty' as const, date: e.date, penalty: e.penalty })),
+                  ].sort((a, b) => b.date.getTime() - a.date.getTime());
+
+                  return timeline.map((entry, idx) => {
+                    if (entry.type === 'penalty') {
+                      return (
                         <div
-                          className={cn(
-                            'font-mono font-bold text-xl',
-                            result === 'win' && 'text-win',
-                            result === 'loss' && 'text-loss',
-                            result === 'draw' && 'text-draw'
-                          )}
+                          key={`penalty-${idx}`}
+                          className="p-4 rounded-lg bg-loss/10 flex items-center justify-between gap-4 border-l-4 border-l-loss border-dashed"
                         >
-                          {playerScore} : {opponentScore}
+                          <div className="flex-1">
+                            <div className="flex items-center gap-2">
+                              <Clock className="h-4 w-4 text-loss" />
+                              <span className="font-medium text-loss">Penalidade por inatividade</span>
+                            </div>
+                            <p className="text-sm text-muted-foreground">
+                              {format(entry.date, 'dd/MM/yyyy', { locale: ptBR })} — 15 dias sem partidas
+                            </p>
+                          </div>
+                          <div className="text-right">
+                            <div className="font-mono font-bold text-xl text-loss">
+                              -{entry.penalty}
+                            </div>
+                            <p className="text-xs text-muted-foreground">pontos</p>
+                          </div>
                         </div>
-                        <p className="text-xs text-muted-foreground capitalize">
-                          {result === 'win' ? 'Vitória' : result === 'loss' ? 'Derrota' : 'Empate'}
-                        </p>
+                      );
+                    }
+
+                    const match = entry.match;
+                    const isPlayerA = match.player_a_id === player.id;
+                    const opponent = isPlayerA ? match.player_b : match.player_a;
+                    const playerScore = isPlayerA ? match.score_a : match.score_b;
+                    const opponentScore = isPlayerA ? match.score_b : match.score_a;
+                    const delta = isPlayerA ? match.delta_a : -match.delta_a;
+                    const formattedDelta = formatDelta(delta);
+                    const result = getMatchResult(playerScore, opponentScore);
+
+                    return (
+                      <div
+                        key={match.id}
+                        className={cn(
+                          'p-4 rounded-lg bg-secondary/50 flex items-center justify-between gap-4',
+                          'border-l-4',
+                          result === 'win' && 'border-l-win',
+                          result === 'loss' && 'border-l-loss',
+                          result === 'draw' && 'border-l-draw'
+                        )}
+                      >
+                        <div className="flex-1">
+                          <div className="flex items-center gap-2">
+                            <span className="font-medium">vs {opponent.profile?.display_name || 'Jogador'}</span>
+                            <span className={cn('text-sm font-semibold', formattedDelta.colorClass)}>
+                              ({formattedDelta.text})
+                            </span>
+                          </div>
+                          <p className="text-sm text-muted-foreground">
+                            {format(new Date(match.played_at), 'dd/MM/yyyy HH:mm', { locale: ptBR })}
+                          </p>
+                        </div>
+                        <div className="text-right">
+                          <div
+                            className={cn(
+                              'font-mono font-bold text-xl',
+                              result === 'win' && 'text-win',
+                              result === 'loss' && 'text-loss',
+                              result === 'draw' && 'text-draw'
+                            )}
+                          >
+                            {playerScore} : {opponentScore}
+                          </div>
+                          <p className="text-xs text-muted-foreground capitalize">
+                            {result === 'win' ? 'Vitória' : result === 'loss' ? 'Derrota' : 'Empate'}
+                          </p>
+                        </div>
                       </div>
-                    </div>
-                  );
-                })}
+                    );
+                  });
+                })()}
               </div>
             )}
           </CardContent>
