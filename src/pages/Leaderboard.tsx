@@ -39,31 +39,6 @@ export default function Leaderboard() {
   const navigate = useNavigate();
 
   // Calculate 7-day rating change for each player
-  const playerRatingChanges = useMemo(() => {
-    const changes: Record<string, number> = {};
-    const sevenDaysAgo = new Date();
-    sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 7);
-
-    for (const player of players) {
-      const recentMatches = matches.filter(m => {
-        const matchDate = new Date(m.played_at);
-        return matchDate >= sevenDaysAgo && 
-          (m.player_a_id === player.id || m.player_b_id === player.id);
-      });
-
-      let totalChange = 0;
-      for (const match of recentMatches) {
-        if (match.player_a_id === player.id) {
-          totalChange += match.delta_a;
-        } else {
-          totalChange -= match.delta_a;
-        }
-      }
-      changes[player.id] = Math.round(totalChange);
-    }
-    return changes;
-  }, [players, matches]);
-
   // Get last match date for each player
   const playerLastMatch = useMemo(() => {
     const lastMatches: Record<string, Date | null> = {};
@@ -92,7 +67,6 @@ export default function Leaderboard() {
     const now = new Date();
 
     if (now < INACTIVITY_RULE_START) {
-      // Rule not yet in effect
       for (const player of players) penalties[player.id] = 0;
       return penalties;
     }
@@ -100,8 +74,6 @@ export default function Leaderboard() {
     for (const player of players) {
       const lastMatch = playerLastMatch[player.id];
       const playerCreatedAt = new Date(player.created_at);
-      // If player never played, use their creation date as reference
-      // Otherwise use the latest of: last match, rule start date
       const referenceDate = lastMatch
         ? (lastMatch > INACTIVITY_RULE_START ? lastMatch : INACTIVITY_RULE_START)
         : (playerCreatedAt > INACTIVITY_RULE_START ? playerCreatedAt : INACTIVITY_RULE_START);
@@ -113,6 +85,33 @@ export default function Leaderboard() {
     }
     return penalties;
   }, [players, playerLastMatch]);
+
+  // Calculate 7-day rating change for each player (includes inactivity penalty)
+  const playerRatingChanges = useMemo(() => {
+    const changes: Record<string, number> = {};
+    const sevenDaysAgo = new Date();
+    sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 7);
+
+    for (const player of players) {
+      const recentMatches = matches.filter(m => {
+        const matchDate = new Date(m.played_at);
+        return matchDate >= sevenDaysAgo && 
+          (m.player_a_id === player.id || m.player_b_id === player.id);
+      });
+
+      let totalChange = 0;
+      for (const match of recentMatches) {
+        if (match.player_a_id === player.id) {
+          totalChange += match.delta_a;
+        } else {
+          totalChange -= match.delta_a;
+        }
+      }
+      const penalty = playerInactivityPenalty[player.id] || 0;
+      changes[player.id] = Math.round(totalChange) - penalty;
+    }
+    return changes;
+  }, [players, matches, playerInactivityPenalty]);
 
   // Effective rating = current_rating - inactivity penalty
   const getEffectiveRating = (player: typeof players[0]) => {
