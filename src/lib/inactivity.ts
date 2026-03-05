@@ -8,7 +8,7 @@
  * - Windows: [start, start+15), [start+15, start+30), etc.
  */
 
-export const INACTIVITY_RULE_START = new Date('2026-03-01T00:00:00');
+export const INACTIVITY_RULE_START = new Date('2026-02-14T00:00:00');
 export const INACTIVITY_PERIOD_DAYS = 15;
 export const INACTIVITY_PENALTY_PER_PERIOD = 20;
 
