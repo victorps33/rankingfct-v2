@@ -1,5 +1,4 @@
-import { useState, useEffect, useCallback } from 'react';
-import { supabase } from '@/integrations/supabase/client';
+import { useState, useEffect, useCallback, useMemo } from 'react';
 import { useCompetition } from '@/contexts/CompetitionContext';
 import { useCompetitionPlayers } from './useCompetitionPlayers';
 import { useNewMatches } from './useNewMatches';
@@ -17,6 +16,12 @@ export interface LeaderHistory {
   isCurrent: boolean;
 }
 
+interface LeaderPeriod {
+  playerId: string;
+  from: Date;
+  to: Date | null;
+}
+
 export function useLeaderStreak() {
   const { currentCompetition } = useCompetition();
   const { players } = useCompetitionPlayers();
@@ -25,8 +30,8 @@ export function useLeaderStreak() {
   const [leaderHistory, setLeaderHistory] = useState<LeaderHistory[]>([]);
   const [loading, setLoading] = useState(true);
 
-  const calculateLeaderStreak = useCallback(async () => {
-    if (!currentCompetition) {
+  const calculateLeaderStreak = useCallback(() => {
+    if (!currentCompetition || !players || players.length === 0) {
       setLeaderStreak(null);
       setLeaderHistory([]);
       setLoading(false);
@@ -34,108 +39,78 @@ export function useLeaderStreak() {
     }
 
     try {
-      if (!players || players.length === 0) {
-        setLoading(false);
-        return;
-      }
-
-      // Calculate effective ratings (with inactivity penalties)
-      const playersWithEffective = players.map(p => {
-        const playerMatches = matches.filter(
-          m => m.player_a_id === p.id || m.player_b_id === p.id
-        );
-        const penalty = getTotalInactivityPenalty(new Date(p.created_at), playerMatches);
-        return {
-          ...p,
-          effectiveRating: p.current_rating - penalty,
-        };
-      }).sort((a, b) => b.effectiveRating - a.effectiveRating);
-
-      // 2. Get all snapshots ordered by date
-      const { data: snapshots, error: snapError } = await supabase
-        .from('rating_snapshots')
-        .select('snapshot_date, player_id, rating')
-        .eq('competition_id', currentCompetition.id)
-        .order('snapshot_date', { ascending: true });
-
-      if (snapError) throw snapError;
-
-      // Competition start date (hardcoded as per user request)
       const competitionStart = new Date('2025-11-29T00:00:00');
       const now = new Date();
 
       // Build name map
       const nameMap: Record<string, string> = {};
-      for (const p of playersWithEffective) {
+      for (const p of players) {
         nameMap[p.id] = p.profile?.display_name || 'Jogador';
       }
 
-      // Current leader by effective rating
-      const currentLeaderId = playersWithEffective[0].id;
+      // Replay all non-legacy matches chronologically to reconstruct ratings
+      const nonLegacyMatches = matches
+        .filter(m => !m.is_legacy)
+        .sort((a, b) => new Date(a.played_at).getTime() - new Date(b.played_at).getTime());
 
-      // 3. Build timeline of leaders from snapshots
-      // Group snapshots by date, find #1 at each snapshot
-      const snapshotsByDate = new Map<string, { player_id: string; rating: number }[]>();
-      for (const snap of (snapshots || [])) {
-        if (!snapshotsByDate.has(snap.snapshot_date)) {
-          snapshotsByDate.set(snap.snapshot_date, []);
+      // Initialize ratings from initial_rating
+      const ratings: Record<string, number> = {};
+      for (const p of players) {
+        ratings[p.id] = p.initial_rating;
+      }
+
+      // Build checkpoints: after each match, who is #1?
+      const getLeaderId = (): string => {
+        let maxRating = -Infinity;
+        let leaderId = '';
+        for (const id of Object.keys(ratings)) {
+          if (ratings[id] > maxRating) {
+            maxRating = ratings[id];
+            leaderId = id;
+          }
         }
-        snapshotsByDate.get(snap.snapshot_date)!.push({
-          player_id: snap.player_id,
-          rating: snap.rating,
-        });
-      }
+        return leaderId;
+      };
 
-      const sortedDates = Array.from(snapshotsByDate.keys()).sort(
-        (a, b) => new Date(a).getTime() - new Date(b).getTime()
-      );
-
-      // Build leader timeline: [{playerId, from, to}]
-      interface LeaderPeriod {
-        playerId: string;
-        from: Date;
-        to: Date | null; // null = still current
-      }
-
+      // Initial leader (before any non-legacy match)
       const periods: LeaderPeriod[] = [];
-
-      // Determine leader at each checkpoint (snapshots + current)
-      const checkpoints: { date: Date; leaderId: string }[] = [];
-
-      for (const dateStr of sortedDates) {
-        const playersAtDate = snapshotsByDate.get(dateStr)!;
-        const leader = playersAtDate.reduce((max, p) =>
-          p.rating > max.rating ? p : max
-        );
-        checkpoints.push({ date: new Date(dateStr), leaderId: leader.player_id });
-      }
-
-      // Add current state as final checkpoint
-      checkpoints.push({ date: now, leaderId: currentLeaderId });
-
-      // Build periods from checkpoints
-      let prevLeader: string | null = null;
+      let prevLeader = getLeaderId();
       let periodStart = competitionStart;
 
-      for (const cp of checkpoints) {
-        if (prevLeader === null) {
-          // First checkpoint — leader from competition start to this point
-          prevLeader = cp.leaderId;
-          periodStart = competitionStart;
-        } else if (cp.leaderId !== prevLeader) {
-          // Leader changed — close previous period
-          periods.push({ playerId: prevLeader, from: periodStart, to: cp.date });
-          prevLeader = cp.leaderId;
-          periodStart = cp.date;
+      for (const match of nonLegacyMatches) {
+        // Apply match result
+        ratings[match.player_a_id] = match.rating_after_a;
+        ratings[match.player_b_id] = match.rating_after_b;
+
+        const newLeader = getLeaderId();
+        if (newLeader !== prevLeader) {
+          periods.push({ playerId: prevLeader, from: periodStart, to: new Date(match.played_at) });
+          prevLeader = newLeader;
+          periodStart = new Date(match.played_at);
         }
       }
 
-      // Close the final period (current leader, still active)
-      if (prevLeader) {
+      // Now determine current leader considering inactivity penalties
+      const playersWithEffective = players.map(p => {
+        const playerMatches = matches.filter(
+          m => m.player_a_id === p.id || m.player_b_id === p.id
+        );
+        const penalty = getTotalInactivityPenalty(new Date(p.created_at), playerMatches);
+        return { id: p.id, effectiveRating: p.current_rating - penalty };
+      }).sort((a, b) => b.effectiveRating - a.effectiveRating);
+
+      const currentLeaderId = playersWithEffective[0].id;
+
+      // If leadership changed due to inactivity penalties (not captured by matches)
+      if (currentLeaderId !== prevLeader) {
+        // Close previous period at "now" since we can't pinpoint the exact moment
+        periods.push({ playerId: prevLeader, from: periodStart, to: now });
+        periods.push({ playerId: currentLeaderId, from: now, to: null });
+      } else {
         periods.push({ playerId: prevLeader, from: periodStart, to: null });
       }
 
-      // 4. Calculate total weeks per player
+      // Calculate total weeks per player
       const playerWeeks: Record<string, number> = {};
       for (const period of periods) {
         const end = period.to || now;
@@ -144,7 +119,7 @@ export function useLeaderStreak() {
         playerWeeks[period.playerId] = (playerWeeks[period.playerId] || 0) + weeks;
       }
 
-      // 5. Build history sorted by total weeks desc
+      // Build history sorted by total weeks desc
       const history: LeaderHistory[] = Object.entries(playerWeeks)
         .map(([playerId, totalWeeks]) => ({
           playerId,
@@ -173,6 +148,8 @@ export function useLeaderStreak() {
           (now.getTime() - lastPeriod.from.getTime()) / (7 * 24 * 60 * 60 * 1000)
         );
         setLeaderStreak({ playerId: currentLeaderId, weeksAsLeader: consecutiveWeeks });
+      } else {
+        setLeaderStreak(null);
       }
     } catch (error) {
       console.error('Error calculating leader streak:', error);
