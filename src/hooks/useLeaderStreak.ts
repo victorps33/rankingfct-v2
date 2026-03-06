@@ -179,7 +179,7 @@ export function useLeaderStreak() {
     } finally {
       setLoading(false);
     }
-  }, [currentCompetition]);
+  }, [currentCompetition, players, matches]);
 
   useEffect(() => {
     calculateLeaderStreak();
