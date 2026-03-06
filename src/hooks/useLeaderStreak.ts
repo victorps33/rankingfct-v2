@@ -1,6 +1,9 @@
 import { useState, useEffect, useCallback } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { useCompetition } from '@/contexts/CompetitionContext';
+import { useCompetitionPlayers } from './useCompetitionPlayers';
+import { useNewMatches } from './useNewMatches';
+import { getTotalInactivityPenalty } from '@/lib/inactivity';
 
 export interface LeaderStreak {
   playerId: string;
@@ -16,6 +19,8 @@ export interface LeaderHistory {
 
 export function useLeaderStreak() {
   const { currentCompetition } = useCompetition();
+  const { players } = useCompetitionPlayers();
+  const { matches } = useNewMatches();
   const [leaderStreak, setLeaderStreak] = useState<LeaderStreak | null>(null);
   const [leaderHistory, setLeaderHistory] = useState<LeaderHistory[]>([]);
   const [loading, setLoading] = useState(true);
@@ -29,18 +34,22 @@ export function useLeaderStreak() {
     }
 
     try {
-      // 1. Get all players with profiles and current ratings
-      const { data: allPlayers, error: playersError } = await supabase
-        .from('competition_players')
-        .select('id, current_rating, profile:global_profiles(display_name)')
-        .eq('competition_id', currentCompetition.id)
-        .order('current_rating', { ascending: false });
-
-      if (playersError) throw playersError;
-      if (!allPlayers || allPlayers.length === 0) {
+      if (!players || players.length === 0) {
         setLoading(false);
         return;
       }
+
+      // Calculate effective ratings (with inactivity penalties)
+      const playersWithEffective = players.map(p => {
+        const playerMatches = matches.filter(
+          m => m.player_a_id === p.id || m.player_b_id === p.id
+        );
+        const penalty = getTotalInactivityPenalty(new Date(p.created_at), playerMatches);
+        return {
+          ...p,
+          effectiveRating: p.current_rating - penalty,
+        };
+      }).sort((a, b) => b.effectiveRating - a.effectiveRating);
 
       // 2. Get all snapshots ordered by date
       const { data: snapshots, error: snapError } = await supabase
@@ -57,13 +66,12 @@ export function useLeaderStreak() {
 
       // Build name map
       const nameMap: Record<string, string> = {};
-      for (const p of allPlayers) {
-        const profile = p.profile as any;
-        nameMap[p.id] = profile?.display_name || 'Jogador';
+      for (const p of playersWithEffective) {
+        nameMap[p.id] = p.profile?.display_name || 'Jogador';
       }
 
-      // Current leader by current_rating
-      const currentLeaderId = allPlayers[0].id;
+      // Current leader by effective rating
+      const currentLeaderId = playersWithEffective[0].id;
 
       // 3. Build timeline of leaders from snapshots
       // Group snapshots by date, find #1 at each snapshot
@@ -171,7 +179,7 @@ export function useLeaderStreak() {
     } finally {
       setLoading(false);
     }
-  }, [currentCompetition]);
+  }, [currentCompetition, players, matches]);
 
   useEffect(() => {
     calculateLeaderStreak();
