@@ -10,6 +10,7 @@ import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { toast } from 'sonner';
 import { z } from 'zod';
+import { lovable } from '@/integrations/lovable/index';
 
 const authSchema = z.object({
   email: z.string().trim().email('Email inválido').max(255),
