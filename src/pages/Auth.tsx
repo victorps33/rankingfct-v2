@@ -199,8 +199,10 @@ export default function Auth() {
               onClick={async () => {
                 setLoading(true);
                 try {
+                  const pendingToken = sessionStorage.getItem('pendingInviteToken');
+                  const redirectPath = pendingToken ? `/join/${pendingToken}` : '/leaderboard';
                   const { error } = await lovable.auth.signInWithOAuth('google', {
-                    redirect_uri: window.location.origin,
+                    redirect_uri: `${window.location.origin}${redirectPath}`,
                   });
                   if (error) {
                     toast.error('Erro ao entrar com Google');
