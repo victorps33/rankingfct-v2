@@ -107,7 +107,9 @@ export default function Leaderboard() {
 
   // Sort players by effective rating
   const sortedPlayers = useMemo(() => {
-    return [...players].sort((a, b) => getEffectiveRating(b) - getEffectiveRating(a));
+    return [...players]
+      .filter(p => p.is_active !== false)
+      .sort((a, b) => getEffectiveRating(b) - getEffectiveRating(a));
   }, [players, playerInactivityPenalty]);
 
   // Filter players by search

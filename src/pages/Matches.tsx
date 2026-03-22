@@ -180,7 +180,7 @@ export default function Matches() {
                       <SelectValue placeholder="Selecionar" />
                     </SelectTrigger>
                     <SelectContent>
-                      {players.filter(p => p.id !== playerAId).map(player => (
+                      {players.filter(p => p.id !== playerAId && p.is_active !== false).map(player => (
                         <SelectItem key={player.id} value={player.id}>
                           {player.profile?.display_name || 'Jogador'}
                         </SelectItem>
