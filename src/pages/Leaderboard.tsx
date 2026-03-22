@@ -60,20 +60,23 @@ export default function Leaderboard() {
     return lastMatches;
   }, [players, matches]);
 
-  // Inactivity penalty using fixed 15-day windows from 01/03/2026
+  // Inactivity penalty using fixed 15-day windows from 01/03/2026 (minus reversals)
   const playerInactivityPenalty = useMemo(() => {
     const penalties: Record<string, number> = {};
     for (const player of players) {
       const playerMatches = matches.filter(
         m => m.player_a_id === player.id || m.player_b_id === player.id
       );
-      penalties[player.id] = getTotalInactivityPenalty(
+      const totalPenalty = getTotalInactivityPenalty(
         new Date(player.created_at),
         playerMatches
       );
+      const reversalCount = getPlayerReversalCount(player.id);
+      const reversedPoints = reversalCount * 20;
+      penalties[player.id] = Math.max(0, totalPenalty - reversedPoints);
     }
     return penalties;
-  }, [players, matches]);
+  }, [players, matches, getPlayerReversalCount]);
 
   // Calculate 7-day rating change for each player (includes inactivity penalty)
   const playerRatingChanges = useMemo(() => {
