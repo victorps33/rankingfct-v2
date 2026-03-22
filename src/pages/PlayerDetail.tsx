@@ -40,7 +40,18 @@ export default function PlayerDetail() {
     return getInactivityPenaltyEntries(new Date(player.created_at), playerMatches);
   }, [player, id, matches]);
 
-  const totalInactivityPenalty = inactivityPenaltyEntries.reduce((sum, e) => sum + e.penalty, 0);
+  const playerReversals = id ? getPlayerReversals(id) : [];
+  const reversalCount = playerReversals.length;
+  const totalInactivityPenalty = Math.max(0, inactivityPenaltyEntries.reduce((sum, e) => sum + e.penalty, 0) - (reversalCount * 20));
+
+  // How many reversals can still be used: min(3, penaltyCount) - reversalsUsed
+  const maxReversals = Math.min(3, inactivityPenaltyEntries.length);
+  const remainingReversals = maxReversals - reversalCount;
+
+  // Which penalty windows have been reversed
+  const reversedWindowKeys = new Set(
+    playerReversals.map(r => `${new Date(r.window_start).getTime()}-${new Date(r.window_end).getTime()}`)
+  );
 
   const loading = playersLoading || matchesLoading;
 
