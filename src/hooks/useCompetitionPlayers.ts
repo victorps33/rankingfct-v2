@@ -16,6 +16,7 @@ export interface CompetitionPlayer {
   profile_id: string;
   initial_rating: number;
   current_rating: number;
+  is_active: boolean;
   created_at: string;
   updated_at: string;
   profile?: GlobalProfile;
