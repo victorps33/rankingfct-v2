@@ -94,6 +94,7 @@ export type Database = {
           current_rating: number
           id: string
           initial_rating: number
+          is_active: boolean
           profile_id: string
           updated_at: string
         }
@@ -103,6 +104,7 @@ export type Database = {
           current_rating?: number
           id?: string
           initial_rating?: number
+          is_active?: boolean
           profile_id: string
           updated_at?: string
         }
@@ -112,6 +114,7 @@ export type Database = {
           current_rating?: number
           id?: string
           initial_rating?: number
+          is_active?: boolean
           profile_id?: string
           updated_at?: string
         }

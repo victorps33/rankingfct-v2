@@ -24,6 +24,7 @@ export default function Players() {
     createProfile, 
     addPlayerToCompetition, 
     removePlayerFromCompetition,
+    togglePlayerActive,
     updateProfile,
     updatePlayerRating
   } = useCompetitionPlayers();
@@ -399,28 +400,62 @@ export default function Players() {
           </CardContent>
         </Card>
       ) : (
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {players.filter(p => p.profile).map((player, index) => {
-            const stats = getPlayerStats(player.id);
-            const mostPlayed = getMostPlayedOpponent(player.id);
-            const playerMatches = getPlayerMatches(player.id);
+        <>
+          {/* Active Players */}
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {players.filter(p => p.profile && p.is_active).map((player, index) => {
+              const stats = getPlayerStats(player.id);
+              const mostPlayed = getMostPlayedOpponent(player.id);
+              const playerMatches = getPlayerMatches(player.id);
 
-            return (
-              <PlayerCard
-                key={player.id}
-                player={player}
-                stats={stats}
-                mostPlayed={mostPlayed}
-                playerMatches={playerMatches}
-                index={index}
-                isAdmin={isAdmin}
-                onRemove={removePlayerFromCompetition}
-                onUpdateProfile={updateProfile}
-                onUpdateRating={updatePlayerRating}
-              />
-            );
-          })}
-        </div>
+              return (
+                <PlayerCard
+                  key={player.id}
+                  player={player}
+                  stats={stats}
+                  mostPlayed={mostPlayed}
+                  playerMatches={playerMatches}
+                  index={index}
+                  isAdmin={isAdmin}
+                  onRemove={removePlayerFromCompetition}
+                  onToggleActive={togglePlayerActive}
+                  onUpdateProfile={updateProfile}
+                  onUpdateRating={updatePlayerRating}
+                />
+              );
+            })}
+          </div>
+
+          {/* Inactive Players */}
+          {players.filter(p => p.profile && !p.is_active).length > 0 && (
+            <div className="space-y-3">
+              <h2 className="text-lg font-semibold text-muted-foreground">Jogadores Inativos</h2>
+              <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                {players.filter(p => p.profile && !p.is_active).map((player, index) => {
+                  const stats = getPlayerStats(player.id);
+                  const mostPlayed = getMostPlayedOpponent(player.id);
+                  const playerMatches = getPlayerMatches(player.id);
+
+                  return (
+                    <PlayerCard
+                      key={player.id}
+                      player={player}
+                      stats={stats}
+                      mostPlayed={mostPlayed}
+                      playerMatches={playerMatches}
+                      index={index}
+                      isAdmin={isAdmin}
+                      onRemove={removePlayerFromCompetition}
+                      onToggleActive={togglePlayerActive}
+                      onUpdateProfile={updateProfile}
+                      onUpdateRating={updatePlayerRating}
+                    />
+                  );
+                })}
+              </div>
+            </div>
+          )}
+        </>
       )}
     </div>
   );
