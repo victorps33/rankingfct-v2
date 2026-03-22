@@ -1,25 +1,30 @@
 import { useMemo } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { ArrowLeft, TrendingUp, Trophy, Swords, XCircle, User, Clock } from 'lucide-react';
+import { ArrowLeft, TrendingUp, Trophy, Swords, XCircle, User, Clock, RotateCcw } from 'lucide-react';
 import { format } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 import { getInactivityPenaltyEntries } from '@/lib/inactivity';
+import { useInactivityReversals } from '@/hooks/useInactivityReversals';
 import { useCompetitionPlayers } from '@/hooks/useCompetitionPlayers';
 import { useNewMatches } from '@/hooks/useNewMatches';
 import { useCompetition } from '@/contexts/CompetitionContext';
+import { useCompetitionMembers } from '@/hooks/useCompetitionMembers';
 import { getMatchResult, formatDelta } from '@/lib/elo';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { cn } from '@/lib/utils';
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
+import { toast } from 'sonner';
 
 export default function PlayerDetail() {
   const { id } = useParams<{ id: string }>();
   const { currentCompetition } = useCompetition();
   const { players, loading: playersLoading } = useCompetitionPlayers();
   const { getPlayerMatches, getPlayerStats, getPlayerRatingHistory, loading: matchesLoading } = useNewMatches();
+  const { isAdmin } = useCompetitionMembers();
+  const { getPlayerReversals, getPlayerReversalCount, addReversal, removeReversal } = useInactivityReversals();
 
   const player = players.find(p => p.id === id);
   const matches = id ? getPlayerMatches(id) : [];
@@ -35,7 +40,18 @@ export default function PlayerDetail() {
     return getInactivityPenaltyEntries(new Date(player.created_at), playerMatches);
   }, [player, id, matches]);
 
-  const totalInactivityPenalty = inactivityPenaltyEntries.reduce((sum, e) => sum + e.penalty, 0);
+  const playerReversals = id ? getPlayerReversals(id) : [];
+  const reversalCount = playerReversals.length;
+  const totalInactivityPenalty = Math.max(0, inactivityPenaltyEntries.reduce((sum, e) => sum + e.penalty, 0) - (reversalCount * 20));
+
+  // How many reversals can still be used: min(3, penaltyCount) - reversalsUsed
+  const maxReversals = Math.min(3, inactivityPenaltyEntries.length);
+  const remainingReversals = maxReversals - reversalCount;
+
+  // Which penalty windows have been reversed
+  const reversedWindowKeys = new Set(
+    playerReversals.map(r => `${new Date(r.window_start).getTime()}-${new Date(r.window_end).getTime()}`)
+  );
 
   const loading = playersLoading || matchesLoading;
 
@@ -249,6 +265,34 @@ export default function PlayerDetail() {
 
                   return timeline.map((entry, idx) => {
                     if (entry.type === 'penalty') {
+                      const windowKey = `${entry.windowStart.getTime()}-${entry.windowEnd.getTime()}`;
+                      const isReversed = reversedWindowKeys.has(windowKey);
+
+                      if (isReversed) {
+                        return (
+                          <div
+                            key={`penalty-${idx}`}
+                            className="p-4 rounded-lg bg-win/10 flex items-center justify-between gap-4 border-l-4 border-l-win"
+                          >
+                            <div className="flex-1">
+                              <div className="flex items-center gap-2">
+                                <RotateCcw className="h-4 w-4 text-win" />
+                                <span className="font-medium text-win">Penalidade revertida</span>
+                              </div>
+                              <p className="text-sm text-muted-foreground">
+                                {format(entry.windowStart, 'dd/MM', { locale: ptBR })} – {format(entry.windowEnd, 'dd/MM/yyyy', { locale: ptBR })} — reversão aplicada
+                              </p>
+                            </div>
+                            <div className="text-right">
+                              <div className="font-mono font-bold text-xl text-win">
+                                +{entry.penalty}
+                              </div>
+                              <p className="text-xs text-muted-foreground">pontos recuperados</p>
+                            </div>
+                          </div>
+                        );
+                      }
+
                       return (
                         <div
                           key={`penalty-${idx}`}
@@ -263,11 +307,32 @@ export default function PlayerDetail() {
                               {format(entry.windowStart, 'dd/MM', { locale: ptBR })} – {format(entry.windowEnd, 'dd/MM/yyyy', { locale: ptBR })} — sem partidas
                             </p>
                           </div>
-                          <div className="text-right">
-                            <div className="font-mono font-bold text-xl text-loss">
-                              -{entry.penalty}
+                          <div className="flex items-center gap-3">
+                            {isAdmin && remainingReversals > 0 && (
+                              <Button
+                                size="sm"
+                                variant="outline"
+                                className="text-win border-win hover:bg-win/10 gap-1"
+                                onClick={async (e) => {
+                                  e.stopPropagation();
+                                  const success = await addReversal(player.id, entry.windowStart, entry.windowEnd);
+                                  if (success) {
+                                    toast.success('Penalidade revertida com sucesso!');
+                                  } else {
+                                    toast.error('Erro ao reverter penalidade');
+                                  }
+                                }}
+                              >
+                                <RotateCcw className="h-3.5 w-3.5" />
+                                Reverter
+                              </Button>
+                            )}
+                            <div className="text-right">
+                              <div className="font-mono font-bold text-xl text-loss">
+                                -{entry.penalty}
+                              </div>
+                              <p className="text-xs text-muted-foreground">pontos</p>
                             </div>
-                            <p className="text-xs text-muted-foreground">pontos</p>
                           </div>
                         </div>
                       );

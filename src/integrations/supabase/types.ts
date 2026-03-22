@@ -205,6 +205,48 @@ export type Database = {
         }
         Relationships: []
       }
+      inactivity_reversals: {
+        Row: {
+          competition_id: string
+          created_at: string
+          id: string
+          player_id: string
+          window_end: string
+          window_start: string
+        }
+        Insert: {
+          competition_id: string
+          created_at?: string
+          id?: string
+          player_id: string
+          window_end: string
+          window_start: string
+        }
+        Update: {
+          competition_id?: string
+          created_at?: string
+          id?: string
+          player_id?: string
+          window_end?: string
+          window_start?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "inactivity_reversals_competition_id_fkey"
+            columns: ["competition_id"]
+            isOneToOne: false
+            referencedRelation: "competitions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "inactivity_reversals_player_id_fkey"
+            columns: ["player_id"]
+            isOneToOne: false
+            referencedRelation: "competition_players"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       invite_attempts: {
         Row: {
           attempted_at: string
