@@ -290,6 +290,7 @@ export function useCompetitionPlayers() {
     createProfile,
     addPlayerToCompetition,
     removePlayerFromCompetition,
+    togglePlayerActive,
     updatePlayerRating,
     updateProfile,
     refreshPlayers: fetchPlayers,
