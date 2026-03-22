@@ -91,9 +91,14 @@ export default function PlayerDetail() {
               </div>
               <div className="text-center sm:text-right">
                 <div className="rating-badge bg-primary text-primary-foreground text-2xl px-6 py-2 shadow-md">
-                  {player.current_rating}
+                  {player.current_rating - totalInactivityPenalty}
                 </div>
-                <p className="text-sm text-muted-foreground mt-2">Rating Atual</p>
+                <p className="text-sm text-muted-foreground mt-2">Rating Efetivo</p>
+                {totalInactivityPenalty > 0 && (
+                  <p className="text-xs text-loss mt-1">
+                    Base: {player.current_rating} | Inatividade: -{totalInactivityPenalty}
+                  </p>
+                )}
               </div>
             </div>
           </CardContent>
