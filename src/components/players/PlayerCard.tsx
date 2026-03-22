@@ -164,6 +164,46 @@ export function PlayerCard({
                   >
                     <Pencil className="h-3.5 w-3.5" />
                   </Button>
+                  {onToggleActive && (
+                    <AlertDialog>
+                      <AlertDialogTrigger asChild>
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          className={cn(
+                            "h-7 w-7",
+                            player.is_active 
+                              ? "text-muted-foreground hover:text-destructive" 
+                              : "text-muted-foreground hover:text-primary"
+                          )}
+                        >
+                          <Power className="h-3.5 w-3.5" />
+                        </Button>
+                      </AlertDialogTrigger>
+                      <AlertDialogContent className="glass">
+                        <AlertDialogHeader>
+                          <AlertDialogTitle>
+                            {player.is_active ? 'Desativar jogador?' : 'Reativar jogador?'}
+                          </AlertDialogTitle>
+                          <AlertDialogDescription>
+                            {player.is_active 
+                              ? 'O jogador será removido do ranking e não poderá jogar, mas todo o histórico de partidas será mantido.'
+                              : 'O jogador voltará ao ranking e poderá jogar novamente.'}
+                          </AlertDialogDescription>
+                        </AlertDialogHeader>
+                        <AlertDialogFooter>
+                          <AlertDialogCancel>Cancelar</AlertDialogCancel>
+                          <AlertDialogAction
+                            onClick={() => onToggleActive(player.id, !player.is_active)}
+                            className={player.is_active ? "bg-destructive text-destructive-foreground" : ""}
+                          >
+                            {player.is_active ? 'Desativar' : 'Reativar'}
+                          </AlertDialogAction>
+                        </AlertDialogFooter>
+                      </AlertDialogContent>
+                    </AlertDialog>
+                  )}
+                  {/* Only show delete for players without matches */}
                   <AlertDialog>
                     <AlertDialogTrigger asChild>
                       <Button
@@ -178,8 +218,7 @@ export function PlayerCard({
                       <AlertDialogHeader>
                         <AlertDialogTitle>Remover jogador?</AlertDialogTitle>
                         <AlertDialogDescription>
-                          O jogador será removido da competição.
-                          O perfil global será mantido.
+                          O jogador será removido da competição. Só é possível se não houver partidas registradas.
                         </AlertDialogDescription>
                       </AlertDialogHeader>
                       <AlertDialogFooter>
