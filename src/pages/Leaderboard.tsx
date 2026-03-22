@@ -37,6 +37,7 @@ export default function Leaderboard() {
   const { players, loading: playersLoading } = useCompetitionPlayers();
   const { matches, getPlayerStats } = useNewMatches();
   const { leaderStreak } = useLeaderStreak();
+  const { getPlayerReversalCount } = useInactivityReversals();
   const [searchQuery, setSearchQuery] = useState('');
   const navigate = useNavigate();
 
