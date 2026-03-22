@@ -36,6 +36,7 @@ interface PlayerCardProps {
   index: number;
   isAdmin: boolean;
   onRemove: (playerId: string) => void;
+  onToggleActive?: (playerId: string, isActive: boolean) => Promise<boolean>;
   onUpdateProfile?: (profileId: string, displayName: string) => Promise<boolean>;
   onUpdateRating?: (playerId: string, newRating: number) => Promise<boolean>;
 }
