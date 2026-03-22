@@ -7,6 +7,7 @@ import { useCompetition } from '@/contexts/CompetitionContext';
 import { useCompetitionMembers } from '@/hooks/useCompetitionMembers';
 import { useLeaderStreak } from '@/hooks/useLeaderStreak';
 import { getTotalInactivityPenalty } from '@/lib/inactivity';
+import { useInactivityReversals } from '@/hooks/useInactivityReversals';
 import { Card, CardContent } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Input } from '@/components/ui/input';
