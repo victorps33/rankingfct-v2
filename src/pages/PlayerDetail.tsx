@@ -265,6 +265,34 @@ export default function PlayerDetail() {
 
                   return timeline.map((entry, idx) => {
                     if (entry.type === 'penalty') {
+                      const windowKey = `${entry.windowStart.getTime()}-${entry.windowEnd.getTime()}`;
+                      const isReversed = reversedWindowKeys.has(windowKey);
+
+                      if (isReversed) {
+                        return (
+                          <div
+                            key={`penalty-${idx}`}
+                            className="p-4 rounded-lg bg-win/10 flex items-center justify-between gap-4 border-l-4 border-l-win"
+                          >
+                            <div className="flex-1">
+                              <div className="flex items-center gap-2">
+                                <RotateCcw className="h-4 w-4 text-win" />
+                                <span className="font-medium text-win">Penalidade revertida</span>
+                              </div>
+                              <p className="text-sm text-muted-foreground">
+                                {format(entry.windowStart, 'dd/MM', { locale: ptBR })} – {format(entry.windowEnd, 'dd/MM/yyyy', { locale: ptBR })} — reversão aplicada
+                              </p>
+                            </div>
+                            <div className="text-right">
+                              <div className="font-mono font-bold text-xl text-win">
+                                +{entry.penalty}
+                              </div>
+                              <p className="text-xs text-muted-foreground">pontos recuperados</p>
+                            </div>
+                          </div>
+                        );
+                      }
+
                       return (
                         <div
                           key={`penalty-${idx}`}
@@ -279,11 +307,32 @@ export default function PlayerDetail() {
                               {format(entry.windowStart, 'dd/MM', { locale: ptBR })} – {format(entry.windowEnd, 'dd/MM/yyyy', { locale: ptBR })} — sem partidas
                             </p>
                           </div>
-                          <div className="text-right">
-                            <div className="font-mono font-bold text-xl text-loss">
-                              -{entry.penalty}
+                          <div className="flex items-center gap-3">
+                            {isAdmin && remainingReversals > 0 && (
+                              <Button
+                                size="sm"
+                                variant="outline"
+                                className="text-win border-win hover:bg-win/10 gap-1"
+                                onClick={async (e) => {
+                                  e.stopPropagation();
+                                  const success = await addReversal(player.id, entry.windowStart, entry.windowEnd);
+                                  if (success) {
+                                    toast.success('Penalidade revertida com sucesso!');
+                                  } else {
+                                    toast.error('Erro ao reverter penalidade');
+                                  }
+                                }}
+                              >
+                                <RotateCcw className="h-3.5 w-3.5" />
+                                Reverter
+                              </Button>
+                            )}
+                            <div className="text-right">
+                              <div className="font-mono font-bold text-xl text-loss">
+                                -{entry.penalty}
+                              </div>
+                              <p className="text-xs text-muted-foreground">pontos</p>
                             </div>
-                            <p className="text-xs text-muted-foreground">pontos</p>
                           </div>
                         </div>
                       );
