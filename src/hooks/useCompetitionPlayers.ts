@@ -170,6 +170,19 @@ export function useCompetitionPlayers() {
 
   const removePlayerFromCompetition = async (playerId: string) => {
     try {
+      // Check if player has any matches first
+      const { count, error: countError } = await supabase
+        .from('matches')
+        .select('id', { count: 'exact', head: true })
+        .or(`player_a_id.eq.${playerId},player_b_id.eq.${playerId}`);
+
+      if (countError) throw countError;
+
+      if (count && count > 0) {
+        toast.error(`Não é possível remover: jogador tem ${count} partida(s) registrada(s). Remova as partidas primeiro.`);
+        return;
+      }
+
       const { error } = await supabase
         .from('competition_players')
         .delete()
@@ -180,7 +193,11 @@ export function useCompetitionPlayers() {
       setPlayers(prev => prev.filter(p => p.id !== playerId));
       toast.success('Jogador removido da competição!');
     } catch (error: any) {
-      toast.error('Erro ao remover jogador: ' + error.message);
+      if (error.message?.includes('violates foreign key constraint')) {
+        toast.error('Não é possível remover: jogador tem partidas registradas.');
+      } else {
+        toast.error('Erro ao remover jogador: ' + error.message);
+      }
     }
   };
 
