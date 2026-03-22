@@ -223,6 +223,27 @@ export function useCompetitionPlayers() {
     }
   };
 
+  const togglePlayerActive = async (playerId: string, isActive: boolean): Promise<boolean> => {
+    try {
+      const { error } = await supabase
+        .from('competition_players')
+        .update({ is_active: isActive })
+        .eq('id', playerId);
+
+      if (error) throw error;
+
+      setPlayers(prev =>
+        prev.map(p => (p.id === playerId ? { ...p, is_active: isActive } : p))
+          .sort((a, b) => b.current_rating - a.current_rating)
+      );
+      toast.success(isActive ? 'Jogador ativado!' : 'Jogador desativado!');
+      return true;
+    } catch (error: any) {
+      toast.error('Erro ao atualizar status: ' + error.message);
+      return false;
+    }
+  };
+
   const updateProfile = async (profileId: string, displayName: string): Promise<boolean> => {
     if (!currentCompetition) {
       toast.error('Nenhuma competição selecionada');
