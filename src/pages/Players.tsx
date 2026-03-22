@@ -24,6 +24,7 @@ export default function Players() {
     createProfile, 
     addPlayerToCompetition, 
     removePlayerFromCompetition,
+    togglePlayerActive,
     updateProfile,
     updatePlayerRating
   } = useCompetitionPlayers();
