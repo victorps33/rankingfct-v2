@@ -92,6 +92,7 @@ export function PlayerCard({
       <Card 
         className={cn(
           "glass transition-all cursor-pointer",
+          !player.is_active && "opacity-50",
           isExpanded ? "border-primary/50" : "hover:border-primary/30"
         )}
         onClick={(e) => {
