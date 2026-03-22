@@ -23,6 +23,8 @@ export default function PlayerDetail() {
   const { currentCompetition } = useCompetition();
   const { players, loading: playersLoading } = useCompetitionPlayers();
   const { getPlayerMatches, getPlayerStats, getPlayerRatingHistory, loading: matchesLoading } = useNewMatches();
+  const { isAdmin } = useCompetitionMembers();
+  const { getPlayerReversals, getPlayerReversalCount, addReversal, removeReversal } = useInactivityReversals();
 
   const player = players.find(p => p.id === id);
   const matches = id ? getPlayerMatches(id) : [];
