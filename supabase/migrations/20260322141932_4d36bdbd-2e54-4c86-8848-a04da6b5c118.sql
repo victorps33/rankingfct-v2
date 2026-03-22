@@ -1,0 +1,1 @@
+ALTER TABLE public.competition_players ADD COLUMN is_active boolean NOT NULL DEFAULT true;
