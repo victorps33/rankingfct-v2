@@ -49,6 +49,7 @@ export function PlayerCard({
   index,
   isAdmin,
   onRemove,
+  onToggleActive,
   onUpdateProfile,
   onUpdateRating,
 }: PlayerCardProps) {
