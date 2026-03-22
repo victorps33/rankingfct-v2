@@ -1,19 +1,22 @@
 import { useMemo } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { ArrowLeft, TrendingUp, Trophy, Swords, XCircle, User, Clock } from 'lucide-react';
+import { ArrowLeft, TrendingUp, Trophy, Swords, XCircle, User, Clock, RotateCcw } from 'lucide-react';
 import { format } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 import { getInactivityPenaltyEntries } from '@/lib/inactivity';
+import { useInactivityReversals } from '@/hooks/useInactivityReversals';
 import { useCompetitionPlayers } from '@/hooks/useCompetitionPlayers';
 import { useNewMatches } from '@/hooks/useNewMatches';
 import { useCompetition } from '@/contexts/CompetitionContext';
+import { useCompetitionMembers } from '@/hooks/useCompetitionMembers';
 import { getMatchResult, formatDelta } from '@/lib/elo';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { cn } from '@/lib/utils';
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
+import { toast } from 'sonner';
 
 export default function PlayerDetail() {
   const { id } = useParams<{ id: string }>();
