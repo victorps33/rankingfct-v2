@@ -1,0 +1,1 @@
+UPDATE competition_players SET current_rating = 1126 WHERE id = '0225b763-15cd-4096-a010-4d1704c0152d'
