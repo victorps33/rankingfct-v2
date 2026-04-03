@@ -1,0 +1,353 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Spec - RankingFCT Redesign</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { font-family: 'Inter', sans-serif; background: #0f172a; color: #e2e8f0; line-height: 1.7; }
+
+  .container { max-width: 800px; margin: 0 auto; padding: 48px 24px 80px; }
+
+  h1 { font-size: 32px; font-weight: 800; color: #f8fafc; margin-bottom: 8px; }
+  .meta { display: flex; gap: 16px; margin-bottom: 32px; flex-wrap: wrap; }
+  .meta-item { font-size: 13px; color: #94a3b8; background: #1e293b; padding: 4px 12px; border-radius: 6px; }
+  .meta-item strong { color: #f8fafc; }
+
+  h2 {
+    font-size: 20px; font-weight: 800; color: #f8fafc; margin-top: 48px; margin-bottom: 16px;
+    padding-bottom: 8px; border-bottom: 2px solid #1e293b;
+    display: flex; align-items: center; gap: 10px;
+  }
+  h2 .num { color: #16a34a; font-size: 14px; font-weight: 700; background: #16a34a20; padding: 2px 8px; border-radius: 4px; }
+
+  h3 { font-size: 16px; font-weight: 700; color: #f8fafc; margin-top: 24px; margin-bottom: 8px; }
+
+  p { margin-bottom: 12px; font-size: 14px; }
+  strong { color: #f8fafc; }
+
+  ul { margin: 8px 0 16px 20px; }
+  li { font-size: 14px; margin-bottom: 6px; }
+
+  code {
+    background: #1e293b; padding: 2px 6px; border-radius: 4px; font-size: 13px;
+    font-family: 'SF Mono', 'Fira Code', monospace; color: #16a34a;
+  }
+
+  pre {
+    background: #1e293b; border: 1px solid #334155; border-radius: 10px;
+    padding: 16px; margin: 12px 0 16px; overflow-x: auto; font-size: 13px;
+    font-family: 'SF Mono', 'Fira Code', monospace; color: #e2e8f0; line-height: 1.5;
+  }
+
+  table { width: 100%; border-collapse: collapse; margin: 12px 0 20px; font-size: 13px; }
+  th { text-align: left; padding: 10px 12px; background: #1e293b; color: #94a3b8; font-weight: 600; border-bottom: 2px solid #334155; }
+  td { padding: 10px 12px; border-bottom: 1px solid #1e293b; }
+
+  .color-swatch {
+    display: inline-block; width: 14px; height: 14px; border-radius: 4px;
+    vertical-align: middle; margin-right: 6px; border: 1px solid #334155;
+  }
+
+  .card-section {
+    background: #1e293b; border: 1px solid #334155; border-radius: 12px;
+    padding: 20px; margin: 16px 0;
+  }
+
+  .tag { display: inline-block; font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 4px; margin-right: 4px; }
+  .tag-keep { background: #16a34a20; color: #16a34a; }
+  .tag-remove { background: #ef444420; color: #ef4444; }
+  .tag-new { background: #3b82f620; color: #3b82f6; }
+  .tag-change { background: #f59e0b20; color: #f59e0b; }
+
+  hr { border: none; border-top: 1px solid #1e293b; margin: 32px 0; }
+
+  .toc { background: #1e293b; border: 1px solid #334155; border-radius: 12px; padding: 20px; margin: 24px 0; }
+  .toc-title { font-size: 14px; font-weight: 700; color: #94a3b8; margin-bottom: 12px; text-transform: uppercase; letter-spacing: 1px; }
+  .toc a { display: block; font-size: 14px; color: #94a3b8; text-decoration: none; padding: 4px 0; transition: color 0.15s; }
+  .toc a:hover { color: #16a34a; }
+  .toc a .toc-num { color: #16a34a; margin-right: 8px; font-weight: 600; }
+</style>
+</head>
+<body>
+
+<div class="container">
+  <h1>RankingFCT - Redesign Completo + Migracao Vercel</h1>
+  <div class="meta">
+    <div class="meta-item"><strong>Data:</strong> 2026-04-03</div>
+    <div class="meta-item"><strong>Status:</strong> Aprovado</div>
+    <div class="meta-item"><strong>Escopo:</strong> Redesign + Migracao</div>
+  </div>
+
+  <div class="toc">
+    <div class="toc-title">Indice</div>
+    <a href="#s1"><span class="toc-num">1.</span> Contexto</a>
+    <a href="#s2"><span class="toc-num">2.</span> Identidade Visual - Clean Court</a>
+    <a href="#s3"><span class="toc-num">3.</span> Navegacao - Bottom Tab Bar</a>
+    <a href="#s4"><span class="toc-num">4.</span> Paginas e Componentes</a>
+    <a href="#s5"><span class="toc-num">5.</span> Migracao Tecnica</a>
+    <a href="#s6"><span class="toc-num">6.</span> Features Removidas</a>
+    <a href="#s7"><span class="toc-num">7.</span> Features Mantidas</a>
+    <a href="#s8"><span class="toc-num">8.</span> Estrutura de Componentes</a>
+    <a href="#s9"><span class="toc-num">9.</span> Fora de Escopo</a>
+  </div>
+
+  <!-- SECTION 1 -->
+  <h2 id="s1"><span class="num">1</span> Contexto</h2>
+  <p>RankingFCT e um sistema de ranking ELO para <strong>tenis</strong>, usado por clube/comunidade competitiva. Atualmente hospedado no Lovable com dependencias proprietarias (<code>@lovable.dev/cloud-auth-js</code>, <code>lovable-tagger</code>). A experiencia mobile e precaria (tabelas de 8 colunas, menu hamburger, formularios pesados em dialog).</p>
+  <p><strong>Objetivo:</strong> Redesign mobile-first com nova identidade visual, simplificacao de features, e migracao para Vercel.</p>
+
+  <hr>
+
+  <!-- SECTION 2 -->
+  <h2 id="s2"><span class="num">2</span> Identidade Visual - Clean Court</h2>
+  <p><strong>Direcao:</strong> Fundo claro, verde quadra como primary. Legibilidade ao sol na quadra, estetica Stripe (espacamento preciso, hierarquia tipografica, sombras sutis, minimalismo sofisticado).</p>
+
+  <h3>Paleta de cores</h3>
+  <table>
+    <tr><th>Token</th><th>Valor</th><th>Uso</th></tr>
+    <tr><td><code>--primary</code></td><td><span class="color-swatch" style="background:#16a34a;"></span>#16a34a</td><td>Botoes, links, elementos ativos</td></tr>
+    <tr><td><code>--primary-dark</code></td><td><span class="color-swatch" style="background:#15803d;"></span>#15803d</td><td>Gradientes, hover states</td></tr>
+    <tr><td><code>--background</code></td><td><span class="color-swatch" style="background:#f8fafb;"></span>#f8fafb</td><td>Fundo geral</td></tr>
+    <tr><td><code>--card</code></td><td><span class="color-swatch" style="background:#ffffff;"></span>#ffffff</td><td>Cards, sheets</td></tr>
+    <tr><td><code>--foreground</code></td><td><span class="color-swatch" style="background:#0f172a;"></span>#0f172a</td><td>Texto principal</td></tr>
+    <tr><td><code>--muted</code></td><td><span class="color-swatch" style="background:#64748b;"></span>#64748b</td><td>Texto secundario</td></tr>
+    <tr><td><code>--border</code></td><td><span class="color-swatch" style="background:#e2e8f0;"></span>#e2e8f0</td><td>Bordas, divisores</td></tr>
+    <tr><td><code>--win</code></td><td><span class="color-swatch" style="background:#16a34a;"></span>#16a34a</td><td>Vitoria, positivo</td></tr>
+    <tr><td><code>--loss</code></td><td><span class="color-swatch" style="background:#ef4444;"></span>#ef4444</td><td>Derrota, negativo</td></tr>
+    <tr><td><code>--draw</code></td><td><span class="color-swatch" style="background:#f59e0b;"></span>#f59e0b</td><td>Empate</td></tr>
+    <tr><td><code>--gold</code></td><td><span class="color-swatch" style="background:#eab308;"></span>#eab308</td><td>1o lugar</td></tr>
+    <tr><td><code>--silver</code></td><td><span class="color-swatch" style="background:#94a3b8;"></span>#94a3b8</td><td>2o lugar</td></tr>
+    <tr><td><code>--bronze</code></td><td><span class="color-swatch" style="background:#d97706;"></span>#d97706</td><td>3o lugar</td></tr>
+  </table>
+
+  <h3>Tipografia</h3>
+  <ul>
+    <li><strong>Font:</strong> Inter (ja utilizada)</li>
+    <li><strong>Weights:</strong> 400 (body), 600 (labels), 700 (headings), 800-900 (numeros/ratings)</li>
+    <li><strong>Rating numbers:</strong> Font-weight 800, gradient text (<code>primary</code> &rarr; <code>primary-dark</code>)</li>
+    <li>Remover JetBrains Mono (nao necessario)</li>
+  </ul>
+
+  <h3>Principios visuais</h3>
+  <ul>
+    <li>Cards com <code>border-radius: 14-16px</code>, sombra sutil (<code>0 1px 4px rgba(0,0,0,0.04)</code>)</li>
+    <li>Top 3 do ranking com borda lateral colorida (gold, silver, bronze)</li>
+    <li>Gradientes sutis apenas em elementos de destaque (FAB, avatares, badges de posicao)</li>
+    <li>Sem glassmorphism/backdrop-blur (heavy no mobile, ruim ao sol)</li>
+    <li>Dark mode: manter suporte, mas nao e prioridade no redesign</li>
+  </ul>
+
+  <hr>
+
+  <!-- SECTION 3 -->
+  <h2 id="s3"><span class="num">3</span> Navegacao - Bottom Tab Bar</h2>
+
+  <pre>Bottom Tab Bar (fixo):
+  [Ranking] [Partidas] [+Nova] [Jogadores] [Mais]</pre>
+
+  <ul>
+    <li><strong>Ranking</strong> - Leaderboard principal</li>
+    <li><strong>Partidas</strong> - Historico de partidas</li>
+    <li><strong>+Nova</strong> - FAB centralizado (botao circular verde elevado), abre bottom sheet</li>
+    <li><strong>Jogadores</strong> - Grid de jogadores</li>
+    <li><strong>Mais</strong> - Config, membros/convites, highlights, logout</li>
+  </ul>
+
+  <h3>Header (compacto)</h3>
+  <pre>[Logo R] Copa FCT 2026 &#9662;        [Avatar]</pre>
+  <ul>
+    <li>Logo: quadrado arredondado verde com "R" em branco</li>
+    <li>Selector de competicao inline (dropdown)</li>
+    <li>Avatar do usuario (acesso ao perfil/logout)</li>
+    <li>Sem titulo de pagina no header (a tab ativa ja indica)</li>
+  </ul>
+
+  <hr>
+
+  <!-- SECTION 4 -->
+  <h2 id="s4"><span class="num">4</span> Paginas e Componentes</h2>
+
+  <h3>4.1 Ranking (tab principal)</h3>
+  <p><strong>Layout:</strong> Lista vertical de player cards (nao tabela).</p>
+  <div class="card-section">
+    <pre style="margin:0; border:none; padding:0; background:none;">[Pos] [Nome           ] [Rating]
+      [xV yD | z%  &#9608;&#9608;&#9608;] [delta ]</pre>
+  </div>
+  <ul>
+    <li>Posicao: numero grande (800 weight), cor por posicao (gold/silver/bronze/muted)</li>
+    <li>Stats inline: vitorias, derrotas, win rate com mini progress bar</li>
+    <li>Rating: font-weight 800, gradient text para top 3</li>
+    <li>Delta 7d: verde/vermelho com seta</li>
+    <li>Top 3: borda lateral colorida + background sutil</li>
+    <li>Click: navega para Player Detail</li>
+  </ul>
+
+  <h3>4.2 Partidas (tab)</h3>
+  <div class="card-section">
+    <pre style="margin:0; border:none; padding:0; background:none;">[Avatar CS] Carlos  2-0  Pedro [Avatar PS]
+            1842 +18     1795 -18
+            12 Mar 2026</pre>
+  </div>
+  <ul>
+    <li>Dois jogadores lado a lado com score centralizado</li>
+    <li>Filtro por jogador (dropdown no topo)</li>
+    <li>Admin: icones de edit/delete dentro do card</li>
+  </ul>
+
+  <h3>4.3 Nova Partida (bottom sheet - 3 passos)</h3>
+  <p>Acionado pelo FAB (+). Bottom sheet sobre a tela atual.</p>
+  <div class="card-section">
+    <p><span class="tag tag-new">PASSO 1</span> <strong>Jogadores</strong> - Lista selecionavel, toque para escolher A e B</p>
+    <p><span class="tag tag-new">PASSO 2</span> <strong>Placar</strong> - Chips de sets (1 toque), preview ELO em tempo real, set details opcional</p>
+    <p><span class="tag tag-new">PASSO 3</span> <strong>Confirmacao</strong> - Feedback visual, rating atualizado, opcao "Nova Partida" ou "Ver Ranking"</p>
+  </div>
+
+  <h3>4.4 Jogadores (tab)</h3>
+  <p>Grid 2 colunas com avatar, nome, rating, total de jogos. Click navega para Player Detail.</p>
+
+  <h3>4.5 Player Detail</h3>
+  <ul>
+    <li>Stat cards (grid 2x2): Jogos, Vitorias, Derrotas, Win Rate</li>
+    <li>Grafico de rating (Recharts line chart)</li>
+    <li>Historico de partidas filtrado</li>
+    <li>Card de inatividade com reversals (admin)</li>
+  </ul>
+
+  <h3>4.6 Weekly Highlights</h3>
+  <p>Via tab "Mais". Period selector (chips 7d/14d/30d/all). Secoes colapsaveis: top gainers, mais ativos, maiores sequencias, melhores win rates, matchups mais jogados.</p>
+
+  <h3>4.7 Mais (tab)</h3>
+  <div class="card-section">
+    <pre style="margin:0; border:none; padding:0; background:none;">[Destaques da Semana    &rarr;]
+[Configuracoes          &rarr;]
+[Membros e Convites     &rarr;]
+[Sair                    ]</pre>
+  </div>
+
+  <h3>4.8 Auth</h3>
+  <p>Login/signup via Supabase Auth nativo. Remover OAuth Lovable.</p>
+
+  <h3>4.9 Join Competition</h3>
+  <p>Tela standalone via <code>/join/:token</code>. Manter fluxo atual.</p>
+
+  <hr>
+
+  <!-- SECTION 5 -->
+  <h2 id="s5"><span class="num">5</span> Migracao Tecnica</h2>
+
+  <h3>Remover</h3>
+  <table>
+    <tr><th>Item</th><th>Motivo</th></tr>
+    <tr><td><span class="tag tag-remove">REMOVE</span> <code>@lovable.dev/cloud-auth-js</code></td><td>OAuth proprietario Lovable</td></tr>
+    <tr><td><span class="tag tag-remove">REMOVE</span> <code>lovable-tagger</code></td><td>Component tagging Lovable</td></tr>
+    <tr><td><span class="tag tag-remove">REMOVE</span> <code>src/integrations/lovable/</code></td><td>Diretorio inteiro</td></tr>
+  </table>
+
+  <h3>Alterar</h3>
+  <table>
+    <tr><th>Arquivo</th><th>Mudanca</th></tr>
+    <tr><td><span class="tag tag-change">CHANGE</span> <code>vite.config.ts</code></td><td>Remover componentTagger plugin</td></tr>
+    <tr><td><span class="tag tag-change">CHANGE</span> <code>AuthContext.tsx</code></td><td>Remover referencia a Lovable OAuth</td></tr>
+    <tr><td><span class="tag tag-change">CHANGE</span> <code>Auth.tsx</code></td><td>Remover botoes OAuth Lovable</td></tr>
+    <tr><td><span class="tag tag-change">CHANGE</span> <code>package.json</code></td><td>Remover deps, limpar scripts</td></tr>
+  </table>
+
+  <h3>Adicionar</h3>
+  <table>
+    <tr><th>Arquivo</th><th>Conteudo</th></tr>
+    <tr><td><span class="tag tag-new">NEW</span> <code>vercel.json</code></td><td>Rewrites SPA</td></tr>
+    <tr><td><span class="tag tag-new">NEW</span> <code>.env.example</code></td><td>Template de variaveis (sem valores)</td></tr>
+  </table>
+
+  <h3>Deploy</h3>
+  <ul>
+    <li>Conectar repo GitHub ao Vercel</li>
+    <li>Framework preset: Vite</li>
+    <li>Build: <code>npm run build</code> &rarr; <code>dist/</code></li>
+    <li>Mover env vars para Vercel Environment Variables</li>
+  </ul>
+
+  <hr>
+
+  <!-- SECTION 6 -->
+  <h2 id="s6"><span class="num">6</span> Features Removidas</h2>
+  <table>
+    <tr><th>Feature</th><th>Motivo</th></tr>
+    <tr><td><span class="tag tag-remove">REMOVE</span> Rating Snapshots manuais</td><td>Grafico de rating ja cumpre esse papel</td></tr>
+    <tr><td><span class="tag tag-remove">REMOVE</span> Legacy Matches import</td><td>Ferramenta de migracao, nao feature de produto</td></tr>
+    <tr><td><span class="tag tag-remove">REMOVE</span> Glassmorphism/backdrop-blur</td><td>Heavy no mobile, ruim com luz solar</td></tr>
+  </table>
+
+  <hr>
+
+  <!-- SECTION 7 -->
+  <h2 id="s7"><span class="num">7</span> Features Mantidas</h2>
+  <ul>
+    <li><span class="tag tag-keep">KEEP</span> Calculo ELO (<code>src/lib/elo.ts</code>)</li>
+    <li><span class="tag tag-keep">KEEP</span> Inatividade com janelas de 15 dias (<code>src/lib/inactivity.ts</code>)</li>
+    <li><span class="tag tag-keep">KEEP</span> Inactivity Reversals - mover UI para Player Detail</li>
+    <li><span class="tag tag-keep">KEEP</span> Set details com tiebreak - opcao colapsavel</li>
+    <li><span class="tag tag-keep">KEEP</span> Multi-competicao com selector no header</li>
+    <li><span class="tag tag-keep">KEEP</span> Sistema de convites com token</li>
+    <li><span class="tag tag-keep">KEEP</span> React Query para data fetching</li>
+    <li><span class="tag tag-keep">KEEP</span> Supabase como backend (sem mudancas no schema)</li>
+    <li><span class="tag tag-keep">KEEP</span> Weekly Highlights</li>
+  </ul>
+
+  <hr>
+
+  <!-- SECTION 8 -->
+  <h2 id="s8"><span class="num">8</span> Estrutura de Componentes</h2>
+  <pre>src/
+  components/
+    layout/
+      AppLayout.tsx        (header + bottom tab bar + content)
+      BottomTabBar.tsx      (5 tabs com FAB)
+      Header.tsx            (logo, competition selector, avatar)
+    ranking/
+      PlayerRankCard.tsx    (card individual no leaderboard)
+      RankingList.tsx       (lista de cards)
+    matches/
+      MatchCard.tsx         (card de partida)
+      NewMatchSheet.tsx     (bottom sheet 3 passos)
+      ScoreChips.tsx        (grid de chips de sets)
+      SetDetailsForm.tsx    (detalhe de sets, colapsavel)
+      EloPreview.tsx        (preview de delta)
+    players/
+      PlayerGridCard.tsx    (card no grid)
+      PlayerStats.tsx       (stat cards 2x2)
+      InactivityCard.tsx    (penalidade + reversals)
+    highlights/
+      HighlightSection.tsx  (secao colapsavel)
+      PeriodSelector.tsx    (chips 7d/14d/30d/all)
+    settings/
+      CompetitionForm.tsx   (config da competicao)
+      MembersSection.tsx    (membros + convites)
+    ui/
+      ... (shadcn/ui - manter)
+  pages/
+    Auth.tsx | Leaderboard.tsx | Matches.tsx
+    Players.tsx | PlayerDetail.tsx
+    WeeklyHighlights.tsx | Settings.tsx
+    JoinCompetition.tsx | MoreMenu.tsx | NotFound.tsx</pre>
+
+  <hr>
+
+  <!-- SECTION 9 -->
+  <h2 id="s9"><span class="num">9</span> Fora de Escopo</h2>
+  <ul>
+    <li>PWA / Service Worker / Push Notifications (fase 2)</li>
+    <li>Google OAuth direto via Supabase (opcional futuro)</li>
+    <li>Mudancas no schema do Supabase</li>
+    <li>Novas migracoes SQL</li>
+    <li>Testes automatizados (manter os existentes)</li>
+    <li>Dark mode refinado (manter suporte basico)</li>
+  </ul>
+
+</div>
+
+</body>
+</html>

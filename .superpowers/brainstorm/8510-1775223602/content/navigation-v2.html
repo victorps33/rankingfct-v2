@@ -1,0 +1,436 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Navegação Mobile - Ranking FCT</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { font-family: 'Inter', sans-serif; background: #0f172a; color: #f8fafc; min-height: 100vh; padding: 40px 24px; }
+
+  h1 { font-size: 28px; font-weight: 800; text-align: center; margin-bottom: 8px; background: linear-gradient(135deg, #fff 0%, #94a3b8 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+  .subtitle { text-align: center; color: #64748b; font-size: 14px; margin-bottom: 48px; }
+
+  .options-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 32px; max-width: 900px; margin: 0 auto; }
+
+  .option-wrapper { position: relative; cursor: pointer; transition: transform 0.2s; }
+  .option-wrapper:hover { transform: translateY(-4px); }
+  .option-wrapper.selected { transform: translateY(-4px); }
+  .option-wrapper.selected .phone-frame { box-shadow: 0 0 0 3px #16a34a, 0 24px 48px rgba(22,163,74,0.25); }
+  .option-wrapper.selected .option-label { background: #16a34a; color: #fff; }
+
+  .option-label {
+    display: inline-block; padding: 6px 16px; border-radius: 20px; font-size: 13px; font-weight: 700;
+    background: #1e293b; color: #94a3b8; margin-bottom: 16px; transition: all 0.2s;
+    letter-spacing: 0.5px;
+  }
+
+  .phone-frame {
+    background: #fff; border-radius: 32px; overflow: hidden;
+    box-shadow: 0 24px 48px rgba(0,0,0,0.4), inset 0 0 0 1px rgba(255,255,255,0.1);
+    transition: box-shadow 0.3s;
+    position: relative;
+  }
+
+  /* Notch */
+  .phone-frame::before {
+    content: ''; position: absolute; top: 0; left: 50%; transform: translateX(-50%);
+    width: 120px; height: 28px; background: #000; border-radius: 0 0 16px 16px; z-index: 10;
+  }
+
+  .phone-screen { background: #f8fafb; min-height: 520px; position: relative; overflow: hidden; }
+
+  /* ===== OPTION A STYLES ===== */
+  .a-header {
+    background: #fff; padding: 40px 16px 12px; display: flex; align-items: center; justify-content: space-between;
+    border-bottom: 1px solid #f1f5f9;
+  }
+  .a-header-left { display: flex; align-items: center; gap: 10px; }
+  .a-logo {
+    width: 32px; height: 32px; background: linear-gradient(135deg, #16a34a, #15803d); border-radius: 10px;
+    color: white; display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 800;
+    box-shadow: 0 2px 8px rgba(22,163,74,0.25);
+  }
+  .a-comp-name { font-weight: 700; font-size: 15px; color: #0f172a; }
+  .a-comp-selector { font-size: 10px; color: #16a34a; font-weight: 600; }
+  .a-avatar { width: 32px; height: 32px; background: linear-gradient(135deg, #e2e8f0, #cbd5e1); border-radius: 50%; }
+
+  .a-section-label {
+    font-size: 10px; color: #94a3b8; text-transform: uppercase; letter-spacing: 1.5px; font-weight: 700;
+    padding: 16px 16px 8px;
+  }
+
+  .a-player-card {
+    margin: 0 12px 8px; background: #fff; border-radius: 14px; padding: 14px 16px;
+    display: flex; align-items: center; gap: 12px;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.04), 0 0 0 1px rgba(0,0,0,0.02);
+    transition: all 0.15s;
+  }
+  .a-player-card.gold { border-left: 3px solid #eab308; background: linear-gradient(90deg, #fefce8 0%, #fff 30%); }
+  .a-player-card.silver { border-left: 3px solid #94a3b8; }
+  .a-player-card.bronze { border-left: 3px solid #d97706; }
+
+  .a-pos { font-weight: 900; font-size: 20px; width: 28px; text-align: center; }
+  .a-pos.p1 { color: #eab308; }
+  .a-pos.p2 { color: #94a3b8; }
+  .a-pos.p3 { color: #d97706; }
+
+  .a-player-info { flex: 1; }
+  .a-player-name { font-weight: 700; font-size: 14px; color: #0f172a; }
+  .a-player-stats { font-size: 11px; color: #64748b; margin-top: 2px; display: flex; align-items: center; gap: 6px; }
+  .a-win-bar { width: 40px; height: 4px; background: #e2e8f0; border-radius: 2px; overflow: hidden; }
+  .a-win-bar-fill { height: 100%; background: #16a34a; border-radius: 2px; }
+
+  .a-rating-block { text-align: right; }
+  .a-rating {
+    font-weight: 800; font-size: 18px; color: #0f172a;
+    background: linear-gradient(135deg, #16a34a, #15803d); -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  }
+  .a-delta { font-size: 11px; font-weight: 600; }
+  .a-delta.up { color: #16a34a; }
+  .a-delta.down { color: #ef4444; }
+
+  .a-bottom-nav {
+    position: absolute; bottom: 0; left: 0; right: 0; background: #fff;
+    border-top: 1px solid #f1f5f9; display: flex; justify-content: space-around; align-items: flex-end;
+    padding: 6px 0 16px; backdrop-filter: blur(20px);
+  }
+  .a-tab { display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 4px 0; }
+  .a-tab-icon { font-size: 20px; line-height: 1; }
+  .a-tab-label { font-size: 9px; font-weight: 600; color: #94a3b8; letter-spacing: 0.3px; }
+  .a-tab.active .a-tab-label { color: #16a34a; }
+  .a-tab.active .a-tab-icon { filter: none; }
+
+  .a-fab {
+    width: 52px; height: 52px; background: linear-gradient(135deg, #16a34a, #15803d); border-radius: 50%;
+    display: flex; align-items: center; justify-content: center; margin-bottom: 8px;
+    box-shadow: 0 4px 16px rgba(22,163,74,0.35), 0 0 0 4px rgba(22,163,74,0.1);
+  }
+  .a-fab span { font-size: 26px; color: white; font-weight: 300; line-height: 1; }
+
+  /* ===== OPTION B STYLES ===== */
+  .b-header {
+    background: linear-gradient(180deg, #16a34a 0%, #15803d 100%);
+    padding: 40px 16px 0; position: relative; overflow: hidden;
+  }
+  .b-header::after {
+    content: ''; position: absolute; top: -60px; right: -40px; width: 160px; height: 160px;
+    background: rgba(255,255,255,0.06); border-radius: 50%;
+  }
+  .b-header-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 20px; position: relative; z-index: 1; }
+  .b-logo-area { display: flex; align-items: center; gap: 10px; }
+  .b-logo {
+    width: 32px; height: 32px; background: rgba(255,255,255,0.2); border-radius: 10px; backdrop-filter: blur(8px);
+    color: white; display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 800;
+  }
+  .b-comp-name { font-weight: 700; font-size: 15px; color: #fff; }
+  .b-comp-sub { font-size: 10px; color: rgba(255,255,255,0.6); font-weight: 500; }
+  .b-avatar { width: 32px; height: 32px; background: rgba(255,255,255,0.15); border-radius: 50%; backdrop-filter: blur(4px); }
+
+  .b-tabs {
+    display: flex; position: relative; z-index: 1;
+  }
+  .b-tab {
+    flex: 1; text-align: center; padding: 12px 0 14px; font-size: 12px; font-weight: 600;
+    color: rgba(255,255,255,0.5); border-bottom: 2px solid transparent; transition: all 0.2s;
+    letter-spacing: 0.3px;
+  }
+  .b-tab.active { color: #fff; border-bottom-color: #fff; }
+
+  .b-content { padding: 16px 12px; }
+
+  .b-player-card {
+    background: #fff; border-radius: 16px; padding: 14px 16px; margin-bottom: 10px;
+    display: flex; align-items: center; gap: 12px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.04), 0 0 0 1px rgba(0,0,0,0.02);
+  }
+  .b-player-card.gold {
+    background: linear-gradient(135deg, #fffbeb 0%, #fff 40%);
+    box-shadow: 0 2px 12px rgba(234,179,8,0.12), 0 0 0 1px rgba(234,179,8,0.08);
+  }
+
+  .b-pos-badge {
+    width: 32px; height: 32px; border-radius: 10px; display: flex; align-items: center; justify-content: center;
+    font-weight: 900; font-size: 14px;
+  }
+  .b-pos-badge.p1 { background: linear-gradient(135deg, #fef08a, #eab308); color: #78350f; }
+  .b-pos-badge.p2 { background: linear-gradient(135deg, #e2e8f0, #94a3b8); color: #1e293b; }
+  .b-pos-badge.p3 { background: linear-gradient(135deg, #fed7aa, #d97706); color: #7c2d12; }
+
+  .b-player-info { flex: 1; }
+  .b-player-name { font-weight: 700; font-size: 14px; color: #0f172a; }
+  .b-player-meta { font-size: 11px; color: #64748b; margin-top: 3px; display: flex; align-items: center; gap: 8px; }
+  .b-record { display: flex; gap: 4px; align-items: center; }
+  .b-record-w { color: #16a34a; font-weight: 700; }
+  .b-record-l { color: #ef4444; font-weight: 700; }
+
+  .b-rating-area { text-align: right; }
+  .b-rating { font-weight: 800; font-size: 18px; color: #0f172a; }
+  .b-delta { font-size: 11px; font-weight: 700; display: flex; align-items: center; justify-content: flex-end; gap: 2px; margin-top: 2px; }
+  .b-delta.up { color: #16a34a; }
+  .b-delta.down { color: #ef4444; }
+  .b-delta-arrow { font-size: 8px; }
+
+  .b-fab {
+    position: absolute; bottom: 24px; right: 16px;
+    width: 56px; height: 56px; background: linear-gradient(135deg, #16a34a, #15803d); border-radius: 16px;
+    display: flex; align-items: center; justify-content: center;
+    box-shadow: 0 8px 24px rgba(22,163,74,0.35), 0 0 0 4px rgba(22,163,74,0.08);
+  }
+  .b-fab span { font-size: 28px; color: white; font-weight: 300; }
+
+  /* Pros/cons */
+  .comparison {
+    max-width: 900px; margin: 40px auto 0; display: grid; grid-template-columns: 1fr 1fr; gap: 32px;
+  }
+  .comp-card {
+    background: #1e293b; border-radius: 16px; padding: 24px; border: 1px solid #334155;
+  }
+  .comp-card h3 { font-size: 16px; font-weight: 700; margin-bottom: 16px; color: #f8fafc; }
+  .comp-card ul { list-style: none; padding: 0; }
+  .comp-card li {
+    font-size: 13px; color: #94a3b8; padding: 8px 0; border-bottom: 1px solid #334155;
+    display: flex; align-items: flex-start; gap: 8px;
+  }
+  .comp-card li:last-child { border-bottom: none; }
+  .comp-card li::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: #16a34a; margin-top: 5px; flex-shrink: 0; }
+
+  .pick-hint {
+    text-align: center; margin-top: 32px; color: #475569; font-size: 13px;
+  }
+</style>
+</head>
+<body>
+
+<h1>Navegação Mobile</h1>
+<p class="subtitle">Clique no mockup que preferir</p>
+
+<div class="options-grid">
+  <!-- OPTION A -->
+  <div class="option-wrapper" onclick="this.classList.toggle('selected'); document.querySelector('.option-wrapper:nth-child(2)').classList.remove('selected');">
+    <div class="option-label">A &mdash; Bottom Tab Bar</div>
+    <div class="phone-frame">
+      <div class="phone-screen">
+        <div class="a-header">
+          <div class="a-header-left">
+            <div class="a-logo">R</div>
+            <div>
+              <div class="a-comp-name">Copa FCT 2026</div>
+              <div class="a-comp-selector">Trocar competicao ▾</div>
+            </div>
+          </div>
+          <div class="a-avatar"></div>
+        </div>
+
+        <div class="a-section-label">Ranking Atual</div>
+
+        <div class="a-player-card gold">
+          <div class="a-pos p1">1</div>
+          <div class="a-player-info">
+            <div class="a-player-name">Carlos Silva</div>
+            <div class="a-player-stats">
+              12V 3D
+              <div class="a-win-bar"><div class="a-win-bar-fill" style="width: 80%;"></div></div>
+              80%
+            </div>
+          </div>
+          <div class="a-rating-block">
+            <div class="a-rating">1842</div>
+            <div class="a-delta up">+28 ↑</div>
+          </div>
+        </div>
+
+        <div class="a-player-card silver">
+          <div class="a-pos p2">2</div>
+          <div class="a-player-info">
+            <div class="a-player-name">Pedro Santos</div>
+            <div class="a-player-stats">
+              10V 4D
+              <div class="a-win-bar"><div class="a-win-bar-fill" style="width: 71%;"></div></div>
+              71%
+            </div>
+          </div>
+          <div class="a-rating-block">
+            <div class="a-rating">1795</div>
+            <div class="a-delta down">-12 ↓</div>
+          </div>
+        </div>
+
+        <div class="a-player-card bronze">
+          <div class="a-pos p3">3</div>
+          <div class="a-player-info">
+            <div class="a-player-name">Ana Martins</div>
+            <div class="a-player-stats">
+              9V 5D
+              <div class="a-win-bar"><div class="a-win-bar-fill" style="width: 64%;"></div></div>
+              64%
+            </div>
+          </div>
+          <div class="a-rating-block">
+            <div class="a-rating">1761</div>
+            <div class="a-delta up">+15 ↑</div>
+          </div>
+        </div>
+
+        <div class="a-player-card">
+          <div class="a-pos" style="color: #94a3b8;">4</div>
+          <div class="a-player-info">
+            <div class="a-player-name">Julia Costa</div>
+            <div class="a-player-stats">
+              8V 6D
+              <div class="a-win-bar"><div class="a-win-bar-fill" style="width: 57%;"></div></div>
+              57%
+            </div>
+          </div>
+          <div class="a-rating-block">
+            <div class="a-rating" style="-webkit-text-fill-color: #334155;">1720</div>
+            <div class="a-delta up">+5 ↑</div>
+          </div>
+        </div>
+
+        <div class="a-bottom-nav">
+          <div class="a-tab active">
+            <div class="a-tab-icon">🏆</div>
+            <div class="a-tab-label">Ranking</div>
+          </div>
+          <div class="a-tab">
+            <div class="a-tab-icon">📋</div>
+            <div class="a-tab-label">Partidas</div>
+          </div>
+          <div class="a-tab">
+            <div class="a-fab"><span>+</span></div>
+            <div class="a-tab-label" style="color: #16a34a; margin-top: 2px;">Nova</div>
+          </div>
+          <div class="a-tab">
+            <div class="a-tab-icon">👥</div>
+            <div class="a-tab-label">Jogadores</div>
+          </div>
+          <div class="a-tab">
+            <div class="a-tab-icon">⚙️</div>
+            <div class="a-tab-label">Mais</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- OPTION B -->
+  <div class="option-wrapper" onclick="this.classList.toggle('selected'); document.querySelector('.option-wrapper:nth-child(1)').classList.remove('selected');">
+    <div class="option-label">B &mdash; Top Tabs + Swipe</div>
+    <div class="phone-frame">
+      <div class="phone-screen">
+        <div class="b-header">
+          <div class="b-header-top">
+            <div class="b-logo-area">
+              <div class="b-logo">R</div>
+              <div>
+                <div class="b-comp-name">Copa FCT 2026</div>
+                <div class="b-comp-sub">Trocar competicao ▾</div>
+              </div>
+            </div>
+            <div class="b-avatar"></div>
+          </div>
+          <div class="b-tabs">
+            <div class="b-tab active">Ranking</div>
+            <div class="b-tab">Partidas</div>
+            <div class="b-tab">Jogadores</div>
+            <div class="b-tab">Mais</div>
+          </div>
+        </div>
+
+        <div class="b-content">
+          <div class="b-player-card gold">
+            <div class="b-pos-badge p1">1</div>
+            <div class="b-player-info">
+              <div class="b-player-name">Carlos Silva</div>
+              <div class="b-player-meta">
+                <div class="b-record"><span class="b-record-w">12V</span> <span class="b-record-l">3D</span></div>
+                <span>80%</span>
+              </div>
+            </div>
+            <div class="b-rating-area">
+              <div class="b-rating">1842</div>
+              <div class="b-delta up"><span class="b-delta-arrow">▲</span> +28</div>
+            </div>
+          </div>
+
+          <div class="b-player-card">
+            <div class="b-pos-badge p2">2</div>
+            <div class="b-player-info">
+              <div class="b-player-name">Pedro Santos</div>
+              <div class="b-player-meta">
+                <div class="b-record"><span class="b-record-w">10V</span> <span class="b-record-l">4D</span></div>
+                <span>71%</span>
+              </div>
+            </div>
+            <div class="b-rating-area">
+              <div class="b-rating">1795</div>
+              <div class="b-delta down"><span class="b-delta-arrow">▼</span> -12</div>
+            </div>
+          </div>
+
+          <div class="b-player-card">
+            <div class="b-pos-badge p3">3</div>
+            <div class="b-player-info">
+              <div class="b-player-name">Ana Martins</div>
+              <div class="b-player-meta">
+                <div class="b-record"><span class="b-record-w">9V</span> <span class="b-record-l">5D</span></div>
+                <span>64%</span>
+              </div>
+            </div>
+            <div class="b-rating-area">
+              <div class="b-rating">1761</div>
+              <div class="b-delta up"><span class="b-delta-arrow">▲</span> +15</div>
+            </div>
+          </div>
+
+          <div class="b-player-card">
+            <div class="b-pos-badge" style="background: #f1f5f9; color: #64748b;">4</div>
+            <div class="b-player-info">
+              <div class="b-player-name">Julia Costa</div>
+              <div class="b-player-meta">
+                <div class="b-record"><span class="b-record-w">8V</span> <span class="b-record-l">6D</span></div>
+                <span>57%</span>
+              </div>
+            </div>
+            <div class="b-rating-area">
+              <div class="b-rating">1720</div>
+              <div class="b-delta up"><span class="b-delta-arrow">▲</span> +5</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="b-fab"><span>+</span></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="comparison">
+  <div class="comp-card">
+    <h3>A &mdash; Bottom Tab Bar</h3>
+    <ul>
+      <li>Padrao mobile consolidado (Instagram, Spotify)</li>
+      <li>Botao "Nova Partida" centralizado, sempre visivel</li>
+      <li>5 destinos acessiveis com 1 toque</li>
+      <li>Win rate bar visual por jogador</li>
+      <li>Header compacto, mais espaco para conteudo</li>
+    </ul>
+  </div>
+  <div class="comp-card">
+    <h3>B &mdash; Top Tabs + Swipe</h3>
+    <ul>
+      <li>Header com identidade forte (verde gradiente)</li>
+      <li>Swipe lateral entre tabs (gesto natural)</li>
+      <li>FAB com rounded square (diferenciado)</li>
+      <li>Position badges com gradiente (ouro, prata, bronze)</li>
+      <li>Mais espaco vertical livre na area de conteudo</li>
+    </ul>
+  </div>
+</div>
+
+<p class="pick-hint">Clique no mockup para selecionar. Responda no terminal.</p>
+
+</body>
+</html>

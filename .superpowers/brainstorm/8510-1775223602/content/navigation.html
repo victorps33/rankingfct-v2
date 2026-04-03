@@ -1,0 +1,179 @@
+<h2>Seção 2: Navegação Mobile</h2>
+<p class="subtitle">Como o usuário navega entre as telas principais no celular?</p>
+
+<div class="split">
+  <!-- Option A: Bottom Tab Bar -->
+  <div class="mockup" data-choice="a" onclick="toggleSelect(this)" style="cursor: pointer;">
+    <div class="mockup-header">A) Bottom Tab Bar</div>
+    <div class="mockup-body" style="padding: 0; background: #f8fafb; position: relative; min-height: 480px;">
+      <!-- Status bar -->
+      <div style="background: #fff; padding: 12px 16px; display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid #e2e8f0;">
+        <div style="display: flex; align-items: center; gap: 8px;">
+          <div style="width: 28px; height: 28px; background: #16a34a; border-radius: 50%; color: white; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700;">R</div>
+          <span style="font-weight: 600; font-size: 14px; color: #1e293b;">Copa FCT 2026</span>
+          <span style="font-size: 10px; color: #94a3b8;">▼</span>
+        </div>
+        <div style="width: 28px; height: 28px; background: #f1f5f9; border-radius: 50%;"></div>
+      </div>
+
+      <!-- Content area -->
+      <div style="padding: 16px;">
+        <div style="font-size: 11px; color: #64748b; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 12px;">Ranking</div>
+        <!-- Player cards -->
+        <div style="display: flex; flex-direction: column; gap: 8px;">
+          <div style="background: #fff; border-radius: 12px; padding: 12px 16px; display: flex; align-items: center; gap: 12px; box-shadow: 0 1px 3px rgba(0,0,0,0.06);">
+            <span style="font-weight: 800; font-size: 18px; color: #ca8a04; width: 24px;">1</span>
+            <div style="flex: 1;">
+              <div style="font-weight: 600; font-size: 14px;">Carlos Silva</div>
+              <div style="font-size: 11px; color: #64748b;">12V - 3D | 80%</div>
+            </div>
+            <div style="text-align: right;">
+              <div style="font-weight: 700; font-size: 16px; color: #16a34a;">1842</div>
+              <div style="font-size: 11px; color: #16a34a;">▲ +28</div>
+            </div>
+          </div>
+          <div style="background: #fff; border-radius: 12px; padding: 12px 16px; display: flex; align-items: center; gap: 12px; box-shadow: 0 1px 3px rgba(0,0,0,0.06);">
+            <span style="font-weight: 800; font-size: 18px; color: #94a3b8; width: 24px;">2</span>
+            <div style="flex: 1;">
+              <div style="font-weight: 600; font-size: 14px;">Pedro Santos</div>
+              <div style="font-size: 11px; color: #64748b;">10V - 4D | 71%</div>
+            </div>
+            <div style="text-align: right;">
+              <div style="font-weight: 700; font-size: 16px; color: #16a34a;">1795</div>
+              <div style="font-size: 11px; color: #ef4444;">▼ -12</div>
+            </div>
+          </div>
+          <div style="background: #fff; border-radius: 12px; padding: 12px 16px; display: flex; align-items: center; gap: 12px; box-shadow: 0 1px 3px rgba(0,0,0,0.06);">
+            <span style="font-weight: 800; font-size: 18px; color: #b45309; width: 24px;">3</span>
+            <div style="flex: 1;">
+              <div style="font-weight: 600; font-size: 14px;">Ana Martins</div>
+              <div style="font-size: 11px; color: #64748b;">9V - 5D | 64%</div>
+            </div>
+            <div style="text-align: right;">
+              <div style="font-weight: 700; font-size: 16px; color: #16a34a;">1761</div>
+              <div style="font-size: 11px; color: #16a34a;">▲ +15</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Bottom Tab Bar -->
+      <div style="position: absolute; bottom: 0; left: 0; right: 0; background: #fff; border-top: 1px solid #e2e8f0; display: flex; justify-content: space-around; padding: 8px 0 12px;">
+        <div style="display: flex; flex-direction: column; align-items: center; gap: 2px;">
+          <div style="font-size: 18px;">🏆</div>
+          <span style="font-size: 10px; font-weight: 600; color: #16a34a;">Ranking</span>
+        </div>
+        <div style="display: flex; flex-direction: column; align-items: center; gap: 2px;">
+          <div style="font-size: 18px;">⚔️</div>
+          <span style="font-size: 10px; color: #94a3b8;">Partidas</span>
+        </div>
+        <div style="display: flex; flex-direction: column; align-items: center; gap: 4px; margin-top: -20px;">
+          <div style="width: 48px; height: 48px; background: #16a34a; border-radius: 50%; display: flex; align-items: center; justify-content: center; box-shadow: 0 4px 12px rgba(22,163,74,0.3);">
+            <span style="font-size: 24px; color: white;">+</span>
+          </div>
+          <span style="font-size: 10px; color: #94a3b8;">Nova</span>
+        </div>
+        <div style="display: flex; flex-direction: column; align-items: center; gap: 2px;">
+          <div style="font-size: 18px;">👥</div>
+          <span style="font-size: 10px; color: #94a3b8;">Jogadores</span>
+        </div>
+        <div style="display: flex; flex-direction: column; align-items: center; gap: 2px;">
+          <div style="font-size: 18px;">⚙️</div>
+          <span style="font-size: 10px; color: #94a3b8;">Config</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Option B: Swipe Tabs -->
+  <div class="mockup" data-choice="b" onclick="toggleSelect(this)" style="cursor: pointer;">
+    <div class="mockup-header">B) Top Tabs + Swipe</div>
+    <div class="mockup-body" style="padding: 0; background: #f8fafb; position: relative; min-height: 480px;">
+      <!-- Header -->
+      <div style="background: #16a34a; padding: 16px 16px 0;">
+        <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px;">
+          <div style="display: flex; align-items: center; gap: 8px;">
+            <div style="width: 28px; height: 28px; background: rgba(255,255,255,0.2); border-radius: 50%; color: white; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700;">R</div>
+            <span style="font-weight: 600; font-size: 14px; color: #fff;">Copa FCT 2026</span>
+          </div>
+          <div style="width: 28px; height: 28px; background: rgba(255,255,255,0.15); border-radius: 50%;"></div>
+        </div>
+        <!-- Tabs -->
+        <div style="display: flex; gap: 0;">
+          <div style="flex: 1; text-align: center; padding: 10px 0; font-size: 12px; font-weight: 600; color: #fff; border-bottom: 2px solid #fff;">Ranking</div>
+          <div style="flex: 1; text-align: center; padding: 10px 0; font-size: 12px; color: rgba(255,255,255,0.6); border-bottom: 2px solid transparent;">Partidas</div>
+          <div style="flex: 1; text-align: center; padding: 10px 0; font-size: 12px; color: rgba(255,255,255,0.6); border-bottom: 2px solid transparent;">Jogadores</div>
+          <div style="flex: 1; text-align: center; padding: 10px 0; font-size: 12px; color: rgba(255,255,255,0.6); border-bottom: 2px solid transparent;">Mais</div>
+        </div>
+      </div>
+
+      <!-- Content -->
+      <div style="padding: 16px;">
+        <div style="display: flex; flex-direction: column; gap: 8px;">
+          <div style="background: #fff; border-radius: 12px; padding: 12px 16px; display: flex; align-items: center; gap: 12px; box-shadow: 0 1px 3px rgba(0,0,0,0.06);">
+            <span style="font-weight: 800; font-size: 18px; color: #ca8a04; width: 24px;">1</span>
+            <div style="flex: 1;">
+              <div style="font-weight: 600; font-size: 14px;">Carlos Silva</div>
+              <div style="font-size: 11px; color: #64748b;">12V - 3D | 80%</div>
+            </div>
+            <div style="text-align: right;">
+              <div style="font-weight: 700; font-size: 16px; color: #16a34a;">1842</div>
+              <div style="font-size: 11px; color: #16a34a;">▲ +28</div>
+            </div>
+          </div>
+          <div style="background: #fff; border-radius: 12px; padding: 12px 16px; display: flex; align-items: center; gap: 12px; box-shadow: 0 1px 3px rgba(0,0,0,0.06);">
+            <span style="font-weight: 800; font-size: 18px; color: #94a3b8; width: 24px;">2</span>
+            <div style="flex: 1;">
+              <div style="font-weight: 600; font-size: 14px;">Pedro Santos</div>
+              <div style="font-size: 11px; color: #64748b;">10V - 4D | 71%</div>
+            </div>
+            <div style="text-align: right;">
+              <div style="font-weight: 700; font-size: 16px; color: #16a34a;">1795</div>
+              <div style="font-size: 11px; color: #ef4444;">▼ -12</div>
+            </div>
+          </div>
+          <div style="background: #fff; border-radius: 12px; padding: 12px 16px; display: flex; align-items: center; gap: 12px; box-shadow: 0 1px 3px rgba(0,0,0,0.06);">
+            <span style="font-weight: 800; font-size: 18px; color: #b45309; width: 24px;">3</span>
+            <div style="flex: 1;">
+              <div style="font-weight: 600; font-size: 14px;">Ana Martins</div>
+              <div style="font-size: 11px; color: #64748b;">9V - 5D | 64%</div>
+            </div>
+            <div style="text-align: right;">
+              <div style="font-weight: 700; font-size: 16px; color: #16a34a;">1761</div>
+              <div style="font-size: 11px; color: #16a34a;">▲ +15</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- FAB -->
+      <div style="position: absolute; bottom: 24px; right: 16px; width: 56px; height: 56px; background: #16a34a; border-radius: 50%; display: flex; align-items: center; justify-content: center; box-shadow: 0 4px 16px rgba(22,163,74,0.35);">
+        <span style="font-size: 28px; color: white;">+</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div style="margin-top: 24px; padding: 16px; background: #f1f5f9; border-radius: 12px;">
+  <h3 style="margin: 0 0 8px;">Diferenças-chave</h3>
+  <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px; font-size: 14px;">
+    <div>
+      <strong>A) Bottom Tab Bar</strong>
+      <ul style="margin: 4px 0; padding-left: 16px; color: #475569;">
+        <li>Padrão mobile consolidado (Instagram, etc)</li>
+        <li>Botão "Nova Partida" sempre visível e central</li>
+        <li>5 destinos com 1 toque</li>
+        <li>Sem "Destaques" na nav (vira seção dentro do Ranking)</li>
+      </ul>
+    </div>
+    <div>
+      <strong>B) Top Tabs + Swipe</strong>
+      <ul style="margin: 4px 0; padding-left: 16px; color: #475569;">
+        <li>Header colorido com identidade forte</li>
+        <li>Swipe lateral entre tabs (gesto natural)</li>
+        <li>FAB flutuante para nova partida</li>
+        <li>"Mais" agrupa Config + Destaques</li>
+      </ul>
+    </div>
+  </div>
+</div>
