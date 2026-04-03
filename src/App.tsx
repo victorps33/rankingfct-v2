@@ -14,6 +14,7 @@ import PlayerDetail from "./pages/PlayerDetail";
 import Settings from "./pages/Settings";
 import JoinCompetition from "./pages/JoinCompetition";
 import WeeklyHighlights from "./pages/WeeklyHighlights";
+import MoreMenu from "./pages/MoreMenu";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -48,6 +49,7 @@ function AppRoutes() {
       <Route path="/players" element={<ProtectedRoute><Players /></ProtectedRoute>} />
       <Route path="/players/:id" element={<ProtectedRoute><PlayerDetail /></ProtectedRoute>} />
       <Route path="/settings" element={<ProtectedRoute><Settings /></ProtectedRoute>} />
+      <Route path="/more" element={<ProtectedRoute><MoreMenu /></ProtectedRoute>} />
       <Route path="*" element={<NotFound />} />
     </Routes>
   );
