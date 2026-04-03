@@ -116,7 +116,7 @@ export default function Leaderboard() {
           Crie uma competicao nas configuracoes para comecar
         </p>
         <Link to="/settings">
-          <button className="px-6 py-3 rounded-xl gradient-primary font-semibold glow-primary">
+          <button className="px-6 py-3 rounded-xl gradient-primary font-semibold">
             Criar Competicao
           </button>
         </Link>

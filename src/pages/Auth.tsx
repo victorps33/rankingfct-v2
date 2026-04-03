@@ -104,12 +104,12 @@ export default function Auth() {
             initial={{ scale: 0 }}
             animate={{ scale: 1 }}
             transition={{ delay: 0.2, type: 'spring', stiffness: 200 }}
-            className="h-24 w-24 rounded-2xl object-cover mb-4 glow-primary"
+            className="h-24 w-24 rounded-2xl object-cover mb-4"
           />
         </div>
 
         {/* Auth Card */}
-        <Card className="glass shadow-elevated">
+        <Card className="bg-card rounded-2xl shadow-card">
           <CardHeader className="text-center">
             <CardTitle>{isLogin ? 'Entrar' : 'Criar Conta'}</CardTitle>
             <CardDescription>
@@ -171,7 +171,7 @@ export default function Auth() {
 
               <Button
                 type="submit"
-                className="w-full glow-primary"
+                className="w-full"
                 disabled={loading}
               >
                 {loading ? (

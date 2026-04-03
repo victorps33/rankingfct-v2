@@ -88,7 +88,7 @@ export default function Matches() {
 
       {/* Match list using MatchCard */}
       {players.length < 2 ? (
-        <Card className="glass">
+        <Card className="bg-card rounded-2xl shadow-card">
           <CardContent className="flex flex-col items-center justify-center py-12">
             <Swords className="h-12 w-12 text-muted-foreground mb-4" />
             <p className="text-muted-foreground">Adicione pelo menos 2 jogadores</p>
@@ -98,7 +98,7 @@ export default function Matches() {
           </CardContent>
         </Card>
       ) : filteredMatches.length === 0 ? (
-        <Card className="glass">
+        <Card className="bg-card rounded-2xl shadow-card">
           <CardContent className="flex flex-col items-center justify-center py-12">
             <Swords className="h-12 w-12 text-muted-foreground mb-4" />
             <p className="text-muted-foreground">Nenhuma partida registrada</p>
@@ -503,7 +503,7 @@ function MatchItem({
 
       {/* Edit Dialog */}
       <Dialog open={editDialogOpen} onOpenChange={setEditDialogOpen}>
-        <DialogContent className="glass max-w-md max-h-[90vh] overflow-y-auto">
+        <DialogContent className="bg-card rounded-2xl max-w-md max-h-[90vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle>Editar Partida</DialogTitle>
           </DialogHeader>
@@ -587,7 +587,7 @@ function MatchItem({
             <Button
               onClick={handleEditSubmit}
               disabled={submitting}
-              className="glow-primary"
+              className=""
             >
               Salvar
             </Button>
@@ -597,7 +597,7 @@ function MatchItem({
 
       {/* Delete Confirmation Dialog */}
       <AlertDialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
-        <AlertDialogContent className="glass">
+        <AlertDialogContent className="bg-card rounded-2xl shadow-card">
           <AlertDialogHeader>
             <AlertDialogTitle>Excluir partida?</AlertDialogTitle>
             <AlertDialogDescription>

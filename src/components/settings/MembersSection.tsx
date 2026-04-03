@@ -26,7 +26,7 @@ export function MembersSection() {
 
   if (loading) {
     return (
-      <Card className="glass">
+      <Card className="bg-card rounded-2xl shadow-card">
         <CardHeader>
           <Skeleton className="h-6 w-32" />
           <Skeleton className="h-4 w-48" />
@@ -48,7 +48,7 @@ export function MembersSection() {
       animate={{ opacity: 1, y: 0 }}
       transition={{ delay: 0.2 }}
     >
-      <Card className="glass">
+      <Card className="bg-card rounded-2xl shadow-card">
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
             <Users className="h-5 w-5" />
@@ -117,7 +117,7 @@ export function MembersSection() {
                             <Trash2 className="h-4 w-4" />
                           </Button>
                         </AlertDialogTrigger>
-                        <AlertDialogContent className="glass">
+                        <AlertDialogContent className="bg-card rounded-2xl shadow-card">
                           <AlertDialogHeader>
                             <AlertDialogTitle>Remover membro?</AlertDialogTitle>
                             <AlertDialogDescription>

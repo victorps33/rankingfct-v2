@@ -100,7 +100,7 @@ export default function PlayerDetail() {
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
       >
-        <Card className="glass">
+        <Card className="bg-card rounded-2xl shadow-card">
           <CardContent className="p-6">
             <div className="flex flex-col sm:flex-row items-start sm:items-center gap-6">
               <div className="flex-1">
@@ -153,7 +153,7 @@ export default function PlayerDetail() {
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.1 }}
         >
-          <Card className="glass">
+          <Card className="bg-card rounded-2xl shadow-card">
             <CardContent className="p-4 text-center">
               <Swords className="h-6 w-6 mx-auto text-muted-foreground mb-2" />
               <div className="stat-value text-2xl">{stats.games}</div>
@@ -167,7 +167,7 @@ export default function PlayerDetail() {
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.15 }}
         >
-          <Card className="glass border-l-4 border-l-win">
+          <Card className="bg-card rounded-2xl shadow-card border-l-4 border-l-win">
             <CardContent className="p-4 text-center">
               <Trophy className="h-6 w-6 mx-auto text-win mb-2" />
               <div className="stat-value text-2xl text-win">{stats.wins}</div>
@@ -181,7 +181,7 @@ export default function PlayerDetail() {
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.2 }}
         >
-          <Card className="glass border-l-4 border-l-loss">
+          <Card className="bg-card rounded-2xl shadow-card border-l-4 border-l-loss">
             <CardContent className="p-4 text-center">
               <XCircle className="h-6 w-6 mx-auto text-loss mb-2" />
               <div className="stat-value text-2xl text-loss">{stats.losses}</div>
@@ -195,7 +195,7 @@ export default function PlayerDetail() {
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.25 }}
         >
-          <Card className="glass">
+          <Card className="bg-card rounded-2xl shadow-card">
             <CardContent className="p-4 text-center">
               <TrendingUp className="h-6 w-6 mx-auto text-primary mb-2" />
               <div className="stat-value text-2xl">{winRate}%</div>
@@ -212,7 +212,7 @@ export default function PlayerDetail() {
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.3 }}
         >
-          <Card className="glass">
+          <Card className="bg-card rounded-2xl shadow-card">
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
                 <TrendingUp className="h-5 w-5" />
@@ -263,7 +263,7 @@ export default function PlayerDetail() {
         animate={{ opacity: 1, y: 0 }}
         transition={{ delay: 0.35 }}
       >
-        <Card className="glass">
+        <Card className="bg-card rounded-2xl shadow-card">
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
               <Swords className="h-5 w-5" />

@@ -50,7 +50,7 @@ export function InvitesSection() {
       animate={{ opacity: 1, y: 0 }}
       transition={{ delay: 0.15 }}
     >
-      <Card className="glass">
+      <Card className="bg-card rounded-2xl shadow-card">
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
             <Link2 className="h-5 w-5" />
@@ -64,12 +64,12 @@ export function InvitesSection() {
           {/* Create Invite Button */}
           <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
             <DialogTrigger asChild>
-              <Button className="w-full gap-2 glow-primary">
+              <Button className="w-full gap-2">
                 <Plus className="h-4 w-4" />
                 Gerar Link de Convite
               </Button>
             </DialogTrigger>
-            <DialogContent className="glass">
+            <DialogContent className="bg-card rounded-2xl shadow-card">
               <DialogHeader>
                 <DialogTitle>Novo Convite</DialogTitle>
               </DialogHeader>
@@ -107,7 +107,7 @@ export function InvitesSection() {
                 <Button
                   onClick={handleCreateInvite}
                   disabled={submitting}
-                  className="glow-primary"
+                  className=""
                 >
                   Criar Convite
                 </Button>

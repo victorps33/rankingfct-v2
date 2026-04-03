@@ -91,7 +91,7 @@ export function PlayerCard({
     >
       <Card 
         className={cn(
-          "glass transition-all cursor-pointer",
+          "bg-card rounded-2xl shadow-card transition-all cursor-pointer",
           !player.is_active && "opacity-50",
           isExpanded ? "border-primary/50" : "hover:border-primary/30"
         )}
@@ -180,7 +180,7 @@ export function PlayerCard({
                           <Power className="h-3.5 w-3.5" />
                         </Button>
                       </AlertDialogTrigger>
-                      <AlertDialogContent className="glass">
+                      <AlertDialogContent className="bg-card rounded-2xl shadow-card">
                         <AlertDialogHeader>
                           <AlertDialogTitle>
                             {player.is_active ? 'Desativar jogador?' : 'Reativar jogador?'}
@@ -214,7 +214,7 @@ export function PlayerCard({
                         <Trash2 className="h-3.5 w-3.5" />
                       </Button>
                     </AlertDialogTrigger>
-                    <AlertDialogContent className="glass">
+                    <AlertDialogContent className="bg-card rounded-2xl shadow-card">
                       <AlertDialogHeader>
                         <AlertDialogTitle>Remover jogador?</AlertDialogTitle>
                         <AlertDialogDescription>
@@ -304,7 +304,7 @@ export function PlayerCard({
 
       {/* Edit Profile Dialog */}
       <Dialog open={editDialogOpen} onOpenChange={setEditDialogOpen}>
-        <DialogContent className="glass max-w-sm">
+        <DialogContent className="bg-card rounded-2xl max-w-sm">
           <DialogHeader>
             <DialogTitle>Editar Jogador</DialogTitle>
           </DialogHeader>
@@ -338,7 +338,7 @@ export function PlayerCard({
             <Button 
               onClick={handleSavePlayer}
               disabled={!editName.trim() || saving}
-              className="glow-primary"
+              className=""
             >
               {saving ? 'Salvando...' : 'Salvar'}
             </Button>

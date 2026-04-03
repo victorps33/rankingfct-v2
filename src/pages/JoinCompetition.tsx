@@ -259,7 +259,7 @@ export default function JoinCompetition() {
         animate={{ opacity: 1, scale: 1 }}
         className="w-full max-w-md"
       >
-        <Card className="glass">
+        <Card className="bg-card rounded-2xl shadow-card">
           <CardHeader className="text-center">
             <div className="mx-auto mb-4 h-16 w-16 rounded-2xl gradient-primary flex items-center justify-center">
               <Trophy className="h-8 w-8 text-primary-foreground" />
@@ -283,7 +283,7 @@ export default function JoinCompetition() {
                 <p className="text-center text-muted-foreground">
                   Faça login ou crie uma conta para entrar na competição
                 </p>
-                <Button onClick={goToAuth} className="w-full glow-primary">
+                <Button onClick={goToAuth} className="w-full">
                   Continuar
                 </Button>
               </div>
@@ -382,7 +382,7 @@ export default function JoinCompetition() {
                     <Button
                       onClick={useExistingProfile}
                       disabled={isCreatingPlayer}
-                      className="w-full glow-primary"
+                      className="w-full"
                     >
                       {isCreatingPlayer ? (
                         <>
@@ -466,7 +466,7 @@ export default function JoinCompetition() {
                     <Button
                       onClick={createPlayerProfile}
                       disabled={!playerName.trim() || isCreatingPlayer}
-                      className="w-full glow-primary"
+                      className="w-full"
                     >
                       {isCreatingPlayer ? (
                         <>

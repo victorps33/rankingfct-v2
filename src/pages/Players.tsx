@@ -13,7 +13,6 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, Dialog
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Skeleton } from '@/components/ui/skeleton';
 import { cn } from '@/lib/utils';
-import { PlayerCard } from '@/components/players/PlayerCard';
 import { PlayerGridCard } from '@/components/players/PlayerGridCard';
 
 export default function Players() {
@@ -219,7 +218,7 @@ export default function Players() {
                 Adicionar
               </Button>
             </DialogTrigger>
-            <DialogContent className="glass max-w-md">
+            <DialogContent className="bg-card rounded-2xl max-w-md">
               <DialogHeader>
                 <DialogTitle>Adicionar Jogador</DialogTitle>
               </DialogHeader>
@@ -360,7 +359,7 @@ export default function Players() {
                   <Button
                     onClick={handleAddExistingProfile}
                     disabled={!selectedProfile || submitting}
-                    className="glow-primary"
+                    className=""
                   >
                     Adicionar
                   </Button>
@@ -368,7 +367,7 @@ export default function Players() {
                   <Button
                     onClick={handleCreateAndAdd}
                     disabled={!newName.trim() || submitting || duplicateInCompetition}
-                    className="glow-primary"
+                    className=""
                   >
                     Criar e Adicionar
                   </Button>
@@ -394,7 +393,7 @@ export default function Players() {
 
       {/* Players Grid */}
       {players.length === 0 ? (
-        <Card className="glass">
+        <Card className="bg-card rounded-2xl shadow-card">
           <CardContent className="flex flex-col items-center justify-center py-12">
             <Users className="h-12 w-12 text-muted-foreground mb-4" />
             <p className="text-muted-foreground">Nenhum jogador na competição</p>

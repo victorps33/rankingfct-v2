@@ -93,7 +93,7 @@ export default function Settings() {
           <CardContent>
             <Dialog open={newDialogOpen} onOpenChange={setNewDialogOpen}>
               <DialogTrigger asChild>
-                <Button className="w-full gap-2 glow-primary">
+                <Button className="w-full gap-2">
                   <Plus className="h-4 w-4" />
                   Nova Competição
                 </Button>
@@ -148,7 +148,7 @@ export default function Settings() {
                   <Button
                     onClick={handleCreateCompetition}
                     disabled={!newName.trim() || submitting}
-                    className="glow-primary"
+                    className=""
                   >
                     Criar
                   </Button>
