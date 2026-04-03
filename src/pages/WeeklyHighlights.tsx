@@ -1,14 +1,12 @@
 import { useMemo, useState } from 'react';
 import { motion } from 'framer-motion';
-import { 
-  TrendingUp, 
-  Trophy, 
-  Clock, 
-  Swords, 
+import {
+  TrendingUp,
+  Trophy,
+  Clock,
+  Swords,
   Award,
-  Calendar,
   ArrowUpRight,
-  ArrowDownRight,
   Flame,
   Percent,
   Crown
@@ -22,13 +20,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { cn } from '@/lib/utils';
 import { Link } from 'react-router-dom';
 import { getMatchResult } from '@/lib/elo';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select';
+import { PeriodSelector } from '@/components/highlights/PeriodSelector';
 
 type PeriodDays = 7 | 14 | 30 | 'all';
 
@@ -240,42 +232,12 @@ export default function WeeklyHighlights() {
     );
   }
 
-  const formatDate = (date: Date) => {
-    return date.toLocaleDateString('pt-BR', { day: '2-digit', month: 'short' });
-  };
-
-  const periodLabel = periodDays === 'all' ? 'All-Time' : periodDays === 7 ? 'Semana' : periodDays === 14 ? '14 Dias' : 'Mês';
-
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div className="flex items-center justify-between flex-wrap gap-4">
-        <div>
-          <h1 className="text-3xl font-bold flex items-center gap-3">
-            <Award className="h-8 w-8 text-primary" />
-            Destaques {periodDays === 'all' ? 'All-Time' : periodDays === 7 ? 'da Semana' : periodDays === 14 ? 'de 14 Dias' : 'do Mês'}
-          </h1>
-          {periodDays !== 'all' && (
-            <p className="text-muted-foreground mt-1 flex items-center gap-2">
-              <Calendar className="h-4 w-4" />
-              {formatDate(weeklyData.periodStart)} - {formatDate(new Date())}
-            </p>
-          )}
-        </div>
-        <Select 
-          value={String(periodDays)} 
-          onValueChange={(v) => setPeriodDays(v === 'all' ? 'all' : Number(v) as PeriodDays)}
-        >
-          <SelectTrigger className="w-[140px]">
-            <SelectValue placeholder="Período" />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="7">7 dias</SelectItem>
-            <SelectItem value="14">14 dias</SelectItem>
-            <SelectItem value="30">30 dias</SelectItem>
-            <SelectItem value="all">All-Time</SelectItem>
-          </SelectContent>
-        </Select>
+      <div className="flex items-center justify-between pt-4">
+        <h1 className="text-2xl font-bold">Destaques</h1>
+        <PeriodSelector value={periodDays} onChange={setPeriodDays} />
       </div>
 
       {/* Weekly Stats Summary */}
