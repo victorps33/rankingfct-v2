@@ -258,6 +258,9 @@ export function useNewMatches() {
     if (!currentCompetition) return;
 
     try {
+      // Find the match to get delta info before deleting
+      const matchToDelete = matches.find(m => m.id === matchId);
+      
       // Delete the match
       const { error } = await supabase
         .from('matches')
@@ -266,21 +269,30 @@ export function useNewMatches() {
 
       if (error) throw error;
 
-      // Use database function with SECURITY DEFINER to recalculate all ratings
-      const { error: recalcError } = await supabase.rpc('recalculate_competition_ratings', {
-        _competition_id: currentCompetition.id
-      });
+      // Instead of full recalculation (which rewrites all historical match records),
+      // just reverse the delta on the two players' current ratings.
+      if (matchToDelete && !matchToDelete.is_legacy) {
+        const delta = matchToDelete.delta_a;
+        const playerAId = matchToDelete.player_a_id;
+        const playerBId = matchToDelete.player_b_id;
 
-      if (recalcError) {
-        console.error('Error recalculating ratings:', recalcError);
-        // Fallback to frontend recalculation
-        await recalculateAllRatings();
+        // Player A gained delta_a, so subtract it. Player B lost delta_a, so add it back.
+        await Promise.all([
+          supabase
+            .from('competition_players')
+            .update({ current_rating: matchToDelete.rating_before_a })
+            .eq('id', playerAId),
+          supabase
+            .from('competition_players')
+            .update({ current_rating: matchToDelete.rating_before_b })
+            .eq('id', playerBId),
+        ]);
       }
 
       // Refresh data
       await Promise.all([fetchMatches(), refreshPlayers()]);
       
-      toast.success('Partida removida e ratings recalculados!');
+      toast.success('Partida removida!');
     } catch (error: any) {
       toast.error('Erro ao remover partida: ' + error.message);
     }
