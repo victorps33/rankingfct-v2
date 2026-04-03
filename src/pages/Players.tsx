@@ -14,6 +14,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Skeleton } from '@/components/ui/skeleton';
 import { cn } from '@/lib/utils';
 import { PlayerCard } from '@/components/players/PlayerCard';
+import { PlayerGridCard } from '@/components/players/PlayerGridCard';
 
 export default function Players() {
   const { currentCompetition } = useCompetition();
@@ -49,6 +50,9 @@ export default function Players() {
   // Common state
   const [initialRating, setInitialRating] = useState(currentCompetition?.initial_rating || 1000);
   const [submitting, setSubmitting] = useState(false);
+
+  // Grid filter state
+  const [playerFilter, setPlayerFilter] = useState('');
 
   // Update initial rating when competition changes
   useEffect(() => {
@@ -200,26 +204,19 @@ export default function Players() {
   }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4 pt-4">
       {/* Header */}
-      <div className="flex items-center justify-between flex-wrap gap-4">
-        <div>
-          <h1 className="text-3xl font-bold flex items-center gap-3">
-            <Users className="h-8 w-8 text-primary" />
-            Jogadores
-          </h1>
-          <p className="text-muted-foreground mt-1">{players.length} jogadores na competição</p>
-        </div>
-
+      <div className="flex items-center justify-between">
+        <h1 className="text-2xl font-bold">Jogadores</h1>
         {isAdmin && (
           <Dialog open={dialogOpen} onOpenChange={(open) => {
             setDialogOpen(open);
             if (!open) resetForm();
           }}>
             <DialogTrigger asChild>
-              <Button className="glow-primary gap-2">
+              <Button size="sm" className="gap-1.5">
                 <Plus className="h-4 w-4" />
-                Adicionar Jogador
+                Adicionar
               </Button>
             </DialogTrigger>
             <DialogContent className="glass max-w-md">
@@ -382,6 +379,19 @@ export default function Players() {
         )}
       </div>
 
+      {/* Search filter */}
+      {players.length > 0 && (
+        <div className="relative">
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+          <Input
+            value={playerFilter}
+            onChange={e => setPlayerFilter(e.target.value)}
+            placeholder="Buscar jogador..."
+            className="pl-9"
+          />
+        </div>
+      )}
+
       {/* Players Grid */}
       {players.length === 0 ? (
         <Card className="glass">
@@ -400,62 +410,27 @@ export default function Players() {
           </CardContent>
         </Card>
       ) : (
-        <>
-          {/* Active Players */}
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {players.filter(p => p.profile && p.is_active).map((player, index) => {
+        <div className="grid grid-cols-2 gap-3">
+          {players
+            .filter(p => p.is_active !== false)
+            .filter(p => {
+              if (!playerFilter.trim()) return true;
+              const name = p.profile?.display_name?.toLowerCase() || '';
+              return name.includes(playerFilter.toLowerCase().trim());
+            })
+            .map(player => {
               const stats = getPlayerStats(player.id);
-              const mostPlayed = getMostPlayedOpponent(player.id);
-              const playerMatches = getPlayerMatches(player.id);
-
               return (
-                <PlayerCard
+                <PlayerGridCard
                   key={player.id}
-                  player={player}
-                  stats={stats}
-                  mostPlayed={mostPlayed}
-                  playerMatches={playerMatches}
-                  index={index}
-                  isAdmin={isAdmin}
-                  onRemove={removePlayerFromCompetition}
-                  onToggleActive={togglePlayerActive}
-                  onUpdateProfile={updateProfile}
-                  onUpdateRating={updatePlayerRating}
+                  id={player.id}
+                  name={player.profile?.display_name || 'Jogador'}
+                  rating={player.current_rating}
+                  games={stats.games}
                 />
               );
             })}
-          </div>
-
-          {/* Inactive Players */}
-          {players.filter(p => p.profile && !p.is_active).length > 0 && (
-            <div className="space-y-3">
-              <h2 className="text-lg font-semibold text-muted-foreground">Jogadores Inativos</h2>
-              <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                {players.filter(p => p.profile && !p.is_active).map((player, index) => {
-                  const stats = getPlayerStats(player.id);
-                  const mostPlayed = getMostPlayedOpponent(player.id);
-                  const playerMatches = getPlayerMatches(player.id);
-
-                  return (
-                    <PlayerCard
-                      key={player.id}
-                      player={player}
-                      stats={stats}
-                      mostPlayed={mostPlayed}
-                      playerMatches={playerMatches}
-                      index={index}
-                      isAdmin={isAdmin}
-                      onRemove={removePlayerFromCompetition}
-                      onToggleActive={togglePlayerActive}
-                      onUpdateProfile={updateProfile}
-                      onUpdateRating={updatePlayerRating}
-                    />
-                  );
-                })}
-              </div>
-            </div>
-          )}
-        </>
+        </div>
       )}
     </div>
   );
