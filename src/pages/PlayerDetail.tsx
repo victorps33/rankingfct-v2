@@ -17,6 +17,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { cn } from '@/lib/utils';
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
 import { toast } from 'sonner';
+import { InactivityCard } from '@/components/players/InactivityCard';
 
 export default function PlayerDetail() {
   const { id } = useParams<{ id: string }>();
@@ -120,6 +121,30 @@ export default function PlayerDetail() {
           </CardContent>
         </Card>
       </motion.div>
+
+      {/* Inactivity Card */}
+      <InactivityCard
+        totalPenalty={totalInactivityPenalty}
+        baseRating={player.current_rating}
+        effectiveRating={player.current_rating - totalInactivityPenalty}
+        reversalCount={reversalCount}
+        maxReversals={maxReversals}
+        remainingReversals={remainingReversals}
+        isAdmin={isAdmin}
+        onAddReversal={async () => {
+          if (id) {
+            const unreversed = inactivityPenaltyEntries.find(e => {
+              const key = `${e.windowStart.getTime()}-${e.windowEnd.getTime()}`;
+              return !reversedWindowKeys.has(key);
+            });
+            if (unreversed) {
+              const success = await addReversal(id, unreversed.windowStart, unreversed.windowEnd);
+              if (success) toast.success('Reversal adicionado');
+              else toast.error('Erro ao adicionar reversal');
+            }
+          }
+        }}
+      />
 
       {/* Stats */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
