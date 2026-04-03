@@ -276,17 +276,31 @@ export function useNewMatches() {
         const playerAId = matchToDelete.player_a_id;
         const playerBId = matchToDelete.player_b_id;
 
-        // Player A gained delta_a, so subtract it. Player B lost delta_a, so add it back.
-        await Promise.all([
-          supabase
-            .from('competition_players')
-            .update({ current_rating: matchToDelete.rating_before_a })
-            .eq('id', playerAId),
-          supabase
-            .from('competition_players')
-            .update({ current_rating: matchToDelete.rating_before_b })
-            .eq('id', playerBId),
-        ]);
+        // Get current ratings for both players
+        const { data: playerAData } = await supabase
+          .from('competition_players')
+          .select('current_rating')
+          .eq('id', playerAId)
+          .single();
+        const { data: playerBData } = await supabase
+          .from('competition_players')
+          .select('current_rating')
+          .eq('id', playerBId)
+          .single();
+
+        if (playerAData && playerBData) {
+          // Player A gained delta_a, so subtract it. Player B lost delta_a, so add it back.
+          await Promise.all([
+            supabase
+              .from('competition_players')
+              .update({ current_rating: playerAData.current_rating - delta })
+              .eq('id', playerAId),
+            supabase
+              .from('competition_players')
+              .update({ current_rating: playerBData.current_rating + delta })
+              .eq('id', playerBId),
+          ]);
+        }
       }
 
       // Refresh data
