@@ -1,6 +1,7 @@
 import { ReactNode, useState } from 'react';
 import { Header } from './Header';
 import { BottomTabBar } from './BottomTabBar';
+import { NewMatchSheet } from '@/components/matches/NewMatchSheet';
 
 interface AppLayoutProps {
   children: ReactNode;
@@ -16,6 +17,7 @@ export function AppLayout({ children }: AppLayoutProps) {
         {children}
       </main>
       <BottomTabBar onNewMatch={() => setMatchSheetOpen(true)} />
+      <NewMatchSheet open={matchSheetOpen} onOpenChange={setMatchSheetOpen} />
     </div>
   );
 }
