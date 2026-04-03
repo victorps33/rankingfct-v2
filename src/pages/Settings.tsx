@@ -13,8 +13,6 @@ import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, 
 import { Separator } from '@/components/ui/separator';
 import { InvitesSection } from '@/components/settings/InvitesSection';
 import { MembersSection } from '@/components/settings/MembersSection';
-import { SnapshotsSection } from '@/components/settings/SnapshotsSection';
-import { LegacyMatchesSection } from '@/components/settings/LegacyMatchesSection';
 
 export default function Settings() {
   const { user, signOut } = useAuth();
@@ -85,7 +83,7 @@ export default function Settings() {
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
       >
-        <Card className="glass">
+        <Card className="bg-card rounded-2xl shadow-card">
           <CardHeader>
             <CardTitle>Competições</CardTitle>
             <CardDescription>
@@ -100,7 +98,7 @@ export default function Settings() {
                   Nova Competição
                 </Button>
               </DialogTrigger>
-              <DialogContent className="glass">
+              <DialogContent className="bg-card rounded-2xl shadow-card">
                 <DialogHeader>
                   <DialogTitle>Criar Competição</DialogTitle>
                 </DialogHeader>
@@ -168,7 +166,7 @@ export default function Settings() {
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.1 }}
         >
-          <Card className="glass">
+          <Card className="bg-card rounded-2xl shadow-card">
             <CardHeader>
               <CardTitle>Configurações da Competição</CardTitle>
               <CardDescription>
@@ -226,7 +224,7 @@ export default function Settings() {
                       <Trash2 className="h-4 w-4" />
                     </Button>
                   </AlertDialogTrigger>
-                  <AlertDialogContent className="glass">
+                  <AlertDialogContent className="bg-card rounded-2xl shadow-card">
                     <AlertDialogHeader>
                       <AlertDialogTitle>Excluir competição?</AlertDialogTitle>
                       <AlertDialogDescription>
@@ -257,12 +255,6 @@ export default function Settings() {
       {/* Members Section */}
       {currentCompetition && <MembersSection />}
 
-      {/* Snapshots Section - only for admins */}
-      {currentCompetition && isAdmin && <SnapshotsSection />}
-
-      {/* Legacy Matches Section - only for admins */}
-      {currentCompetition && isAdmin && <LegacyMatchesSection />}
-
       <Separator />
 
       {/* Account */}
@@ -271,7 +263,7 @@ export default function Settings() {
         animate={{ opacity: 1, y: 0 }}
         transition={{ delay: 0.2 }}
       >
-        <Card className="glass">
+        <Card className="bg-card rounded-2xl shadow-card">
           <CardHeader>
             <CardTitle>Conta</CardTitle>
             <CardDescription>{user?.email}</CardDescription>
@@ -295,7 +287,7 @@ export default function Settings() {
         animate={{ opacity: 1, y: 0 }}
         transition={{ delay: 0.3 }}
       >
-        <Card className="glass">
+        <Card className="bg-card rounded-2xl shadow-card">
           <CardHeader>
             <CardTitle>Sobre o Sistema de Ranking</CardTitle>
           </CardHeader>
